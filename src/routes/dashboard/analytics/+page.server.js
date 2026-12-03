@@ -6,6 +6,8 @@ import {
     queryModuleUsage
 } from "#lib/server/api/analytics.js";
 
+import { bots, getBot } from "#lib/config/bots.js";
+
 const periods = ["24h", "7d", "30d"];
 const groupings = ["total", "module", "bot"];
 
@@ -24,6 +26,7 @@ export const load = async function ({
 
     let period = url.searchParams.get("period") ?? "24h";
     let groupBy = url.searchParams.get("groupBy") ?? "total";
+    let botId = url.searchParams.get("botId");
 
     if (!periods.includes(period)) {
         period = "24h";
@@ -33,15 +36,23 @@ export const load = async function ({
         groupBy = "total";
     }
 
+    if (!getBot(botId)) {
+        botId = null;
+    }
+
+    if (botId && groupBy === "bot") {
+        groupBy = "total";
+    }
+
     const results = await Promise.all([
-        queryUsage(),
+        queryUsage(botId),
         queryUsageHistory(
-            null,
+            botId,
             null,
             period,
             groupBy
         ),
-        queryModuleUsage()
+        queryModuleUsage(botId)
     ]);
 
     const getContent = function (result) {
@@ -57,6 +68,8 @@ export const load = async function ({
         history: getContent(results[1]),
         modules: getContent(results[2]),
 
+        bots,
+        botId,
         period,
         groupBy,
 

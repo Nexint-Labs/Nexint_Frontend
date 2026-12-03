@@ -3,6 +3,8 @@
 
     let { data } = $props();
 
+    import { getBotName, getBotColor } from "#lib/config/bots.js";
+
     const palette = [
         "#39c5bb",
         "#f5c542",
@@ -11,13 +13,8 @@
         "#579bfc",
         "#f49ac2",
         "#72c472",
-        "#a0a0a0"
+        "#a0a0a0",
     ];
-
-    const botNames = {
-        "1459057307215331359": "Miku",
-        "1502561636513480724": "Teto"
-    };
 
     const formatNumber = function (value) {
         if (value == null) {
@@ -37,11 +34,15 @@
         return date.toISOString().slice(5, 10);
     };
 
-    const filterURL = function (period, groupBy) {
+    const filterURL = function (period, groupBy, botId = data.botId) {
         const params = new URLSearchParams({
             period,
-            groupBy
+            groupBy,
         });
+
+        if (botId) {
+            params.set("botId", botId);
+        }
 
         return `/dashboard/analytics?${params}`;
     };
@@ -51,39 +52,34 @@
             return null;
         }
 
-        const labels = data.history.history.map(
-            entry => formatLabel(entry.date, data.period)
+        const labels = data.history.history.map((entry) =>
+            formatLabel(entry.date, data.period),
         );
 
         const datasets = [];
 
-        if (
-            data.groupBy !== "total" &&
-            data.history.series?.length
-        ) {
+        if (data.groupBy !== "total" && data.history.series?.length) {
             let index = 0;
 
             for (const series of data.history.series) {
-                const color = palette[index % palette.length];
-
+                let color = palette[index % palette.length];
                 let label = series.key;
 
                 if (data.groupBy === "bot") {
-                    label = botNames[series.key] ?? series.key;
+                    label = getBotName(series.key);
+                    color = getBotColor(series.key);
                 }
 
                 datasets.push({
                     label,
-                    data: series.history.map(
-                        entry => Number(entry.value)
-                    ),
+                    data: series.history.map((entry) => Number(entry.value)),
                     borderColor: color,
                     backgroundColor: color,
                     borderWidth: 2,
                     tension: 0.3,
                     pointRadius: 2,
                     pointHoverRadius: 5,
-                    fill: false
+                    fill: false,
                 });
 
                 index++;
@@ -91,16 +87,14 @@
         } else {
             datasets.push({
                 label: "Total commands",
-                data: data.history.history.map(
-                    entry => Number(entry.value)
-                ),
+                data: data.history.history.map((entry) => Number(entry.value)),
                 borderColor: palette[0],
                 backgroundColor: "#39c5bb18",
                 borderWidth: 2,
                 tension: 0.3,
                 pointRadius: 2,
                 pointHoverRadius: 5,
-                fill: true
+                fill: true,
             });
         }
 
@@ -108,7 +102,7 @@
             type: "line",
             data: {
                 labels,
-                datasets
+                datasets,
             },
             options: {
                 responsive: true,
@@ -116,7 +110,7 @@
 
                 interaction: {
                     mode: "index",
-                    intersect: false
+                    intersect: false,
                 },
 
                 plugins: {
@@ -125,33 +119,33 @@
                         labels: {
                             color: "#929baa",
                             usePointStyle: true,
-                            padding: 20
-                        }
-                    }
+                            padding: 20,
+                        },
+                    },
                 },
 
                 scales: {
                     x: {
                         grid: {
-                            display: false
+                            display: false,
                         },
                         ticks: {
                             color: "#929baa",
-                            maxTicksLimit: 12
-                        }
+                            maxTicksLimit: 12,
+                        },
                     },
                     y: {
                         beginAtZero: true,
                         grid: {
-                            color: "#2a303a"
+                            color: "#2a303a",
                         },
                         ticks: {
                             color: "#929baa",
-                            precision: 0
-                        }
-                    }
-                }
-            }
+                            precision: 0,
+                        },
+                    },
+                },
+            },
         };
     });
 
@@ -187,12 +181,14 @@
 
             data: {
                 labels,
-                datasets: [{
-                    data: values,
-                    backgroundColor: colors,
-                    borderColor: "#191d25",
-                    borderWidth: 3
-                }]
+                datasets: [
+                    {
+                        data: values,
+                        backgroundColor: colors,
+                        borderColor: "#191d25",
+                        borderWidth: 3,
+                    },
+                ],
             },
 
             options: {
@@ -206,11 +202,11 @@
                         labels: {
                             color: "#929baa",
                             usePointStyle: true,
-                            padding: 16
-                        }
-                    }
-                }
-            }
+                            padding: 16,
+                        },
+                    },
+                },
+            },
         };
     });
 
@@ -218,23 +214,23 @@
         {
             label: "Total Commands",
             value: data.usage?.totalCommands,
-            desc: "Lifetime network activity"
+            desc: "Lifetime command activity",
         },
         {
             label: "Unique Users",
             value: data.usage?.totalUsers,
-            desc: "Distinct tracked accounts"
+            desc: "Distinct tracked accounts",
         },
         {
             label: "Active Users",
             value: data.usage?.activeUsers,
-            desc: "Within the last 14 days"
+            desc: "Within the last 14 days",
         },
         {
             label: "Recent Commands",
             value: data.usage?.commands24h,
-            desc: "Current and previous 23 hours"
-        }
+            desc: "Current and previous 23 hours",
+        },
     ]);
 </script>
 
@@ -245,10 +241,13 @@
 <div class="page">
     <header class="heading">
         <div>
-            <h1>Network Analytics</h1>
-            <p>
-                Monitor activity across the Nexint network.
-            </p>
+            {#if data.botId}
+                <h1>{getBotName(data.botId)} Analytics</h1>
+                <p>Monitor activity for {getBotName(data.botId)}.</p>
+            {:else}
+                <h1>Network Analytics</h1>
+                <p>Monitor activity across the Nexint network.</p>
+            {/if}
         </div>
 
         <a
@@ -259,6 +258,28 @@
             Refresh
         </a>
     </header>
+
+    <div class="bot-selector">
+        <a
+            class="filter"
+            class:active={!data.botId}
+            href={filterURL(data.period, data.groupBy, null)}
+        >
+            All bots
+        </a>
+
+        {#each data.bots as bot}
+            <a
+                class="filter bot-filter"
+                class:active={data.botId === bot.id}
+                href={filterURL(data.period, data.groupBy, bot.id)}
+            >
+                <span class="dot" style:background={bot.color}></span>
+
+                {bot.name}
+            </a>
+        {/each}
+    </div>
 
     <div class="metrics">
         {#each metrics as metric}
@@ -278,7 +299,13 @@
         <div class="panel-heading">
             <div>
                 <h2>Command activity</h2>
-                <p>Historical usage across all bots · UTC</p>
+                <p>
+                    {#if data.botId}
+                        Historical usage for {getBotName(data.botId)} · UTC
+                    {:else}
+                        Historical usage across all bots · UTC
+                    {/if}
+                </p>
             </div>
 
             <div class="filters">
@@ -295,32 +322,27 @@
         </div>
 
         <div class="groupings">
-            {#each [
-                { value: "total", label: "Total" },
-                { value: "bot", label: "By bot" },
-                { value: "module", label: "By module" }
-            ] as group}
-                <a
-                    class="filter"
-                    class:active={data.groupBy === group.value}
-                    href={filterURL(data.period, group.value)}
-                >
-                    {group.label}
-                </a>
+            {#each [{ value: "total", label: "Total" }, { value: "bot", label: "By bot" }, { value: "module", label: "By module" }] as group}
+                {#if group.value !== "bot" || !data.botId}
+                    <a
+                        class="filter"
+                        class:active={data.groupBy === group.value}
+                        href={filterURL(data.period, group.value)}
+                    >
+                        {group.label}
+                    </a>
+                {/if}
             {/each}
         </div>
-
         {#if activityConfig}
             <Chart config={activityConfig} height={340} />
         {:else}
-            <div class="empty">
-                Activity history is unavailable.
-            </div>
+            <div class="empty">Activity history is unavailable.</div>
         {/if}
 
         <p class="note">
-            Historical coverage may be incomplete before
-            analytics migration. The current interval is partial.
+            Historical coverage may be incomplete before analytics migration.
+            The current interval is partial.
         </p>
     </section>
 
@@ -336,9 +358,7 @@
             {#if moduleConfig}
                 <Chart config={moduleConfig} height={340} />
             {:else}
-                <div class="empty">
-                    Module statistics are unavailable.
-                </div>
+                <div class="empty">Module statistics are unavailable.</div>
             {/if}
         </section>
 
@@ -354,8 +374,8 @@
                 <div class="module-list">
                     {#each data.modules.modules as entry, index}
                         {@const percentage =
-                            Number(entry.value) /
-                            Math.max(1, Number(data.modules.total)) *
+                            (Number(entry.value) /
+                                Math.max(1, Number(data.modules.total))) *
                             100}
 
                         <div class="module">
@@ -363,7 +383,9 @@
                                 <div class="module-name">
                                     <span
                                         class="dot"
-                                        style:background={palette[index % palette.length]}
+                                        style:background={palette[
+                                            index % palette.length
+                                        ]}
                                     ></span>
 
                                     {entry.module}
@@ -378,7 +400,9 @@
                                 <div
                                     class="progress-value"
                                     style:width={`${percentage}%`}
-                                    style:background={palette[index % palette.length]}
+                                    style:background={palette[
+                                        index % palette.length
+                                    ]}
                                 ></div>
                             </div>
 
@@ -393,19 +417,33 @@
                     {/each}
                 </div>
             {:else}
-                <div class="empty">
-                    No module data available.
-                </div>
+                <div class="empty">No module data available.</div>
             {/if}
         </section>
     </div>
 
-    <footer>
-        Powered by NexAPIv2 · Nexint Network
-    </footer>
+    <footer>Powered by NexAPIv2 · Nexint Network</footer>
 </div>
 
 <style>
+    .bot-selector {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+
+        padding: 12px;
+
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+    }
+
+    .bot-filter {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
     .page {
         display: flex;
         flex-direction: column;
