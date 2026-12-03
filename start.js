@@ -7,4 +7,6 @@ execSync("npm run build", {
     stdio: "inherit"
 });
 
-await import("./build/index.js");
+process.env.NODE_ENV = "production";
+
+await import("@nexint/lumina");
