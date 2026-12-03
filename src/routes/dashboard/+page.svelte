@@ -4,6 +4,7 @@
 
     import LiveServices from "#lib/components/LiveServices.svelte";
     import Notifications from "#lib/components/Notifications.svelte";
+    import { log } from "@nexint/lumina/core/log.mjs";
 
     let { data, form } = $props();
 
@@ -17,7 +18,7 @@
         try {
             await invalidate("nexint:overview");
         } catch (error) {
-            console.error("Overview refresh failed:", error);
+            log.error("Overview refresh failed:", error);
         } finally {
             refreshing = false;
         }

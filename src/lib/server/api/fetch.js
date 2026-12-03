@@ -1,3 +1,5 @@
+import { log } from "@nexint/lumina/core/log.mjs";
+
 const apiServer = process.env.SERVER_URL ?? "";
 const apiToken = process.env.SERVER_TOKEN ?? "";
 const header = process.env.SERVER_HEADER ?? "";
@@ -56,6 +58,15 @@ export const requestAPI = async function (
             return response;
         }
 
+        const contentType = response.headers.get("content-type");
+
+        if (!contentType?.includes("application/json")) {
+            throw new Error(
+                `NexAPI returned HTTP ${response.status} ` +
+                `with content type ${contentType}`
+            );
+        }
+
         const result = await response.json();
 
         if (
@@ -73,7 +84,7 @@ export const requestAPI = async function (
 
         return result;
     } catch (error) {
-        console.error(
+        log.error(
             "NexAPI request failed:",
             endpoint,
             error

@@ -9,6 +9,8 @@ import {
     createSession
 } from "#lib/server/auth/session.js";
 
+import { log } from "@nexint/lumina/core/log.mjs";
+
 export const GET = async function ({ url, cookies }) {
     const code = url.searchParams.get("code");
     const state = url.searchParams.get("state");
@@ -39,7 +41,7 @@ export const GET = async function ({ url, cookies }) {
 
         createSession(cookies, user);
     } catch (err) {
-        console.error(
+        log.error(
             "Discord authentication failed:",
             err
         );

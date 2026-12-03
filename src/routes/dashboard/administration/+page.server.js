@@ -12,6 +12,7 @@ import { postAPI } from "#lib/server/api/fetch.js";
 import {
     gracefulShutdown
 } from "@nexint/lumina/power";
+import { log } from "@nexint/lumina/core/log.mjs";
 
 let frontendRestarting = false;
 
@@ -203,7 +204,7 @@ export const actions = {
             } catch (error) {
                 frontendRestarting = false;
 
-                console.error("Frontend restart failed:", error);
+                log.error("Frontend restart failed:", error);
             }
         }, 2000);
 

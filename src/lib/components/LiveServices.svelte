@@ -2,6 +2,7 @@
 <script>
     import { onMount } from "svelte";
     import ServiceStatus from "#lib/components/ServiceStatus.svelte";
+    import { log } from "@nexint/lumina/core/log.mjs";
 
     let {
         services = [],
@@ -35,7 +36,7 @@
                 liveServices = result;
                 streamConnected = true;
             } catch (error) {
-                console.error("Invalid service event:", error);
+                log.error("Invalid service event:", error);
             }
         });
 
