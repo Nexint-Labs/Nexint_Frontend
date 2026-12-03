@@ -235,6 +235,16 @@
 
     <!-- Registered services -->
 
+    {#if form?.serviceError}
+        <p role="alert" style="color: var(--danger)">
+            {form.serviceError}
+        </p>
+    {:else if form?.serviceSuccess}
+        <p role="status" style="color: var(--accent)">
+            {form.serviceSuccess}
+        </p>
+    {/if}
+
     <ServiceStatus
         services={data.services}
         available={data.servicesAvailable}
