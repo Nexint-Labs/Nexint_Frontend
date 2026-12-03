@@ -142,7 +142,7 @@
 
                     <div class="identity">
                         <strong>{service.name}</strong>
-                        <small>Discord application</small>
+                        <small>Lumina application</small>
                     </div>
 
                     <div
@@ -188,6 +188,28 @@
                                         {instance.frameworkVersion ?? ""}
                                     </strong>
                                 </div>
+                                {#if instance.discord}
+                                    <div>
+                                        <small>Servers</small>
+                                        <strong>
+                                            {instance.discord.guilds.toLocaleString()}
+                                        </strong>
+                                    </div>
+
+                                    <div>
+                                        <small>Members</small>
+                                        <strong>
+                                            {instance.discord.members.toLocaleString()}
+                                        </strong>
+                                    </div>
+
+                                    <div>
+                                        <small>Clusters</small>
+                                        <strong>
+                                            {instance.discord.clusters}
+                                        </strong>
+                                    </div>
+                                {/if}
                             </div>
 
                             <div class="instance-footer">
@@ -274,7 +296,7 @@
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
-    
+
     .live-indicator {
         color: #72c472;
         font-weight: 600;

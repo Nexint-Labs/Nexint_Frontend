@@ -39,7 +39,8 @@ export const formatServices = function (result, isAdmin) {
                 uptime: instance.uptime ?? null,
                 memory: instance.memory?.rss ?? null,
                 lastHeartbeat:
-                    instance.lastHeartbeat ?? null
+                    instance.lastHeartbeat ?? null,
+                discord: instance.discord ?? null,
             }));
         }
 
