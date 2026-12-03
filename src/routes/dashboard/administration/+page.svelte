@@ -39,6 +39,10 @@
             <p>Manage Nexint infrastructure and connected applications.</p>
         </div>
 
+        <a href="/dashboard/administration/guilds" class="guild-link">
+            Guild Directory
+        </a>
+
         <div class="header-actions">
             <button
                 type="button"
@@ -175,6 +179,20 @@
 </div>
 
 <style>
+    .guild-link {
+        padding: 9px 14px;
+        color: var(--text);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        text-decoration: none;
+        font-size: 13px;
+    }
+
+    .guild-link:hover {
+        color: var(--accent);
+        border-color: var(--accent);
+    }
     .control-plane {
         padding: 20px;
         background: var(--surface);
@@ -199,7 +217,7 @@
         gap: 10px;
         margin-top: 16px;
     }
-    
+
     .header-actions {
         display: flex;
         align-items: center;
