@@ -49,10 +49,14 @@
                 Profile
             </span>
 
-            <span class="nav-item disabled">
+            <a
+                class="nav-item"
+                class:active={pathname === "/dashboard/settings"}
+                href="/dashboard/settings"
+            >
                 <span class="nav-icon">⚙</span>
                 Settings
-            </span>
+            </a>
         </div>
 
         {#if isAdmin}
