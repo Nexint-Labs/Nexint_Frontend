@@ -2,14 +2,12 @@
     import { onMount } from "svelte";
     import { invalidate } from "$app/navigation";
 
-    import ServiceStatus from "#lib/components/ServiceStatus.svelte";
+    import LiveServices from "#lib/components/LiveServices.svelte";
     import Notifications from "#lib/components/Notifications.svelte";
 
     let { data, form } = $props();
 
     let refreshing = $state(false);
-    let liveServices = $state(null);
-    let streamConnected = $state(false);
 
     const refresh = async function () {
         if (refreshing) return;
@@ -26,42 +24,13 @@
     };
 
     onMount(() => {
-        const events = new EventSource("/api/services/stream");
-
-        events.onopen = function () {
-            streamConnected = true;
-        };
-
-        events.addEventListener("services", (event) => {
-            try {
-                const services = JSON.parse(event.data);
-
-                if (!Array.isArray(services)) return;
-
-                liveServices = services;
-                streamConnected = true;
-            } catch (error) {
-                console.error("Invalid service event:", error);
-            }
-        });
-
-        events.onerror = function () {
-            streamConnected = false;
-            liveServices = null;
-
-            void refresh();
-        };
-
         const timer = setInterval(() => {
             if (document.visibilityState !== "visible") return;
 
             void refresh();
         }, 30000);
 
-        return () => {
-            events.close();
-            clearInterval(timer);
-        };
+        return () => clearInterval(timer);
     });
 
     const formatNumber = function (value) {
@@ -276,12 +245,15 @@
         </p>
     {/if}
 
-    <ServiceStatus
-        services={liveServices ?? data.services}
-        available={liveServices !== null || data.servicesAvailable}
-        isAdmin={data.isAdmin}
-        live={streamConnected && liveServices !== null}
+    <LiveServices
+        services={data.services}
+        available={data.servicesAvailable}
+        isAdmin={false}
     />
+
+    {#if data.isAdmin}
+        <a href="/dashboard/administration"> Manage infrastructure ↗ </a>
+    {/if}
 
     <!-- Recent activity -->
 

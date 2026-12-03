@@ -13,7 +13,6 @@ import {
 
 import {
     getServices,
-    serviceAction,
     formatServices
 } from "#lib/server/api/services.js";
 
@@ -93,7 +92,7 @@ export const load = async function ({
 
     const services = formatServices(
         servicesResult,
-        locals.isAdmin
+        false
     );
 
     return {
@@ -145,40 +144,6 @@ export const actions = {
         return {
             success: true,
             message: "Notifications marked as read."
-        };
-    },
-    manageService: async function ({ locals, request }) {
-        if (!locals.user || !locals.isAdmin) {
-            return fail(403, {
-                serviceError: "Insufficient permissions."
-            });
-        }
-
-        const form = await request.formData();
-
-        const name = form.get("name");
-        const action = form.get("action");
-
-        if (
-            typeof name !== "string" ||
-            !["restart", "refresh", "reload"].includes(action)
-        ) {
-            return fail(400, {
-                serviceError: "Invalid service operation."
-            });
-        }
-
-        const result = await serviceAction(name, action);
-
-        if (result.error) {
-            return fail(502, {
-                serviceError:
-                    result.desc ?? "Service operation failed."
-            });
-        }
-
-        return {
-            serviceSuccess: result.desc
         };
     }
 };

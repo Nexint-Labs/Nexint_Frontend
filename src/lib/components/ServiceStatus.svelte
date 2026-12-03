@@ -10,6 +10,14 @@
         services.filter((service) => service.status === "online").length,
     );
 
+    let disconnected = $derived(
+        services.filter((service) => service.status === "disconnected").length,
+    );
+
+    let stale = $derived(
+        services.filter((service) => service.status === "stale").length,
+    );
+
     const formatMemory = function (bytes) {
         if (bytes == null) return "Unavailable";
 
@@ -97,6 +105,32 @@
             {/if}
         </span>
     </div>
+
+    {#if isAdmin && available}
+        <div class="service-stats">
+            <article>
+                <small>Registered</small>
+                <strong>{services.length}</strong>
+            </article>
+
+            <article>
+                <small>Connected</small>
+                <strong class="connected-value">
+                    {connected}
+                </strong>
+            </article>
+
+            <article>
+                <small>Disconnected</small>
+                <strong>{disconnected}</strong>
+            </article>
+
+            <article>
+                <small>Stale</small>
+                <strong>{stale}</strong>
+            </article>
+        </div>
+    {/if}
 
     <div class="services">
         {#each services as service (service.id)}
@@ -209,6 +243,38 @@
 </section>
 
 <style>
+    .service-stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .service-stats article {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 18px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+    }
+
+    .service-stats strong {
+        font-size: 26px;
+        font-weight: 650;
+    }
+
+    .connected-value {
+        color: #72c472;
+    }
+
+    @media (max-width: 700px) {
+        .service-stats {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    
     .live-indicator {
         color: #72c472;
         font-weight: 600;

@@ -70,10 +70,14 @@
             <div class="nav-group">
                 <span class="nav-label">MANAGEMENT</span>
 
-                <span class="nav-item disabled">
+                <a
+                    class="nav-item"
+                    class:active={pathname === "/dashboard/administration"}
+                    href="/dashboard/administration"
+                >
                     <span class="nav-icon">◇</span>
                     Administration
-                </span>
+                </a>
             </div>
         {/if}
     </nav>

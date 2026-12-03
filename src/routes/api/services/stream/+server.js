@@ -7,14 +7,16 @@ const apiServer = process.env.SERVER_URL ?? "";
 const apiToken = process.env.SERVER_TOKEN ?? "";
 const header = process.env.SERVER_HEADER ?? "";
 
-export const GET = async function ({ locals, request }) {
+export const GET = async function ({ locals, request, url }) {
     if (!locals.user) {
         return new Response("Unauthorized", {
             status: 401
         });
     }
 
-    const isAdmin = locals.isAdmin;
+    const isAdmin =
+        locals.isAdmin &&
+        url.searchParams.get("details") === "true";
 
     const abort = new AbortController();
 
