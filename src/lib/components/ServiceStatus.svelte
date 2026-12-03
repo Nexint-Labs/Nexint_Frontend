@@ -1,0 +1,341 @@
+
+<script>
+    let {
+        services = [],
+        available = false,
+        isAdmin = false
+    } = $props();
+
+    let connected = $derived(
+        services.filter(service =>
+            service.status === "online"
+        ).length
+    );
+
+    const formatMemory = function (bytes) {
+        if (bytes == null) return "Unavailable";
+
+        const value = Number(bytes);
+
+        if (!Number.isFinite(value)) {
+            return "Unavailable";
+        }
+
+        return `${(value / 1024 / 1024).toFixed(1)} MiB`;
+    };
+
+    const formatUptime = function (seconds) {
+        if (seconds == null) return "Unavailable";
+
+        const value = Number(seconds);
+
+        if (!Number.isFinite(value) || value < 0) {
+            return "Unavailable";
+        }
+
+        const days = Math.floor(value / 86400);
+        const hours = Math.floor(value / 3600) % 24;
+        const minutes = Math.floor(value / 60) % 60;
+
+        if (days > 0) {
+            return `${days}d ${hours}h ${minutes}m`;
+        }
+
+        if (hours > 0) {
+            return `${hours}h ${minutes}m`;
+        }
+
+        return `${minutes}m`;
+    };
+
+    const formatHeartbeat = function (value) {
+        if (value == null) return "Unavailable";
+
+        const date = new Date(Number(value));
+
+        if (Number.isNaN(date.getTime())) {
+            return "Unavailable";
+        }
+
+        return date.toISOString().slice(11, 19) + " UTC";
+    };
+
+    const statusLabel = function (status) {
+        switch (status) {
+            case "online":
+                return "Connected";
+
+            case "stale":
+                return "Stale";
+
+            case "disconnected":
+                return "Disconnected";
+
+            default:
+                return "Unavailable";
+        }
+    };
+</script>
+
+<section>
+    <div class="heading">
+        <div>
+            <h2>Service status</h2>
+            <p>Live NexAPI connection monitoring.</p>
+        </div>
+
+        <span class="summary">
+            {#if available}
+                {connected}/{services.length} connected
+            {:else}
+                Status unavailable
+            {/if}
+        </span>
+    </div>
+
+    <div class="services">
+        {#each services as service (service.id)}
+            <article class="service">
+                <div class="service-header">
+                    <div
+                        class="service-icon"
+                        style:--bot-color={service.color}
+                    >
+                        ◆
+                    </div>
+
+                    <div class="identity">
+                        <strong>{service.name}</strong>
+                        <small>Discord application</small>
+                    </div>
+
+                    <div
+                        class="status"
+                        class:online={service.status === "online"}
+                        class:stale={service.status === "stale"}
+                        class:disconnected={service.status === "disconnected"}
+                    >
+                        <span class="dot"></span>
+                        {statusLabel(service.status)}
+                    </div>
+                </div>
+
+                {#if isAdmin && service.instances.length}
+                    {#each service.instances as instance}
+                        <div class="instance">
+                            <div class="metrics">
+                                <div>
+                                    <small>Memory</small>
+                                    <strong>
+                                        {formatMemory(instance.memory)}
+                                    </strong>
+                                </div>
+
+                                <div>
+                                    <small>Uptime</small>
+                                    <strong>
+                                        {formatUptime(instance.uptime)}
+                                    </strong>
+                                </div>
+
+                                <div>
+                                    <small>Application</small>
+                                    <strong>
+                                        v{instance.version ?? "Unknown"}
+                                    </strong>
+                                </div>
+
+                                <div>
+                                    <small>Framework</small>
+                                    <strong>
+                                        {instance.framework ?? "Unknown"}
+                                        {instance.frameworkVersion ?? ""}
+                                    </strong>
+                                </div>
+                            </div>
+
+                            <div class="instance-footer">
+                                <span>
+                                    PID: {instance.pid ?? "Unknown"}
+                                </span>
+
+                                <span>
+                                    Heartbeat:
+                                    {formatHeartbeat(instance.lastHeartbeat)}
+                                </span>
+                            </div>
+                        </div>
+                    {/each}
+                {/if}
+            </article>
+        {/each}
+    </div>
+
+    <p class="note">
+        Connection status reflects Prism's connection to NexAPI,
+        not Discord gateway readiness.
+        {#if isAdmin}
+            Memory and uptime refer to the Prism parent process.
+        {/if}
+    </p>
+</section>
+
+<style>
+    .heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 16px;
+    }
+
+    h2 {
+        font-size: 19px;
+        font-weight: 600;
+    }
+
+    .heading p {
+        margin-top: 6px;
+        color: var(--text-secondary);
+        font-size: 13px;
+    }
+
+    .summary {
+        color: var(--text-secondary);
+        font-size: 12px;
+    }
+
+    .services {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .service {
+        min-width: 0;
+        padding: 18px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+    }
+
+    .service-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .service-icon {
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        flex-shrink: 0;
+        border-radius: 10px;
+        color: var(--bot-color);
+        background: color-mix(
+            in srgb,
+            var(--bot-color) 12%,
+            transparent
+        );
+    }
+
+    .identity {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+    }
+
+    .identity strong {
+        font-size: 14px;
+    }
+
+    small {
+        color: var(--text-muted);
+        font-size: 11px;
+    }
+
+    .status {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--text-muted);
+        font-size: 11px;
+        white-space: nowrap;
+    }
+
+    .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
+    .status.online {
+        color: #72c472;
+    }
+
+    .status.stale {
+        color: #f5c542;
+    }
+
+    .status.disconnected {
+        color: var(--danger);
+    }
+
+    .instance {
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+    }
+
+    .metrics {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    .metrics > div {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .metrics strong {
+        font-size: 13px;
+        font-weight: 550;
+        overflow-wrap: anywhere;
+    }
+
+    .instance-footer {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 16px;
+        color: var(--text-muted);
+        font-size: 10px;
+    }
+
+    .note {
+        margin-top: 10px;
+        color: var(--text-muted);
+        font-size: 11px;
+        line-height: 1.6;
+    }
+
+    @media (max-width: 850px) {
+        .services {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 500px) {
+        .heading {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+    }
+</style>

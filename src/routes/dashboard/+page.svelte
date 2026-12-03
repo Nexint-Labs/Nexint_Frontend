@@ -1,6 +1,37 @@
-
 <script>
-    let { data } = $props();
+    import { onMount } from "svelte";
+    import { invalidate } from "$app/navigation";
+
+    import ServiceStatus from "#lib/components/ServiceStatus.svelte";
+    import Notifications from "#lib/components/Notifications.svelte";
+
+    let { data, form } = $props();
+
+    let refreshing = $state(false);
+
+    const refresh = async function () {
+        if (refreshing) return;
+
+        refreshing = true;
+
+        try {
+            await invalidate("nexint:overview");
+        } catch (error) {
+            console.error("Overview refresh failed:", error);
+        } finally {
+            refreshing = false;
+        }
+    };
+
+    onMount(() => {
+        const timer = setInterval(() => {
+            if (document.visibilityState !== "visible") return;
+
+            void refresh();
+        }, 30000);
+
+        return () => clearInterval(timer);
+    });
 
     const formatNumber = function (value) {
         return Number(value ?? 0).toLocaleString();
@@ -20,7 +51,7 @@
         return date.toLocaleDateString(undefined, {
             year: "numeric",
             month: "short",
-            day: "numeric"
+            day: "numeric",
         });
     };
 
@@ -40,7 +71,7 @@
             month: "short",
             day: "numeric",
             hour: "numeric",
-            minute: "2-digit"
+            minute: "2-digit",
         });
     };
 
@@ -63,9 +94,7 @@
                 Welcome back, {data.user.displayName}!
             </h1>
 
-            <p>
-                Here's what's happening across the Nexint network.
-            </p>
+            <p>Here's what's happening across the Nexint network.</p>
         </div>
 
         <a href="/dashboard/profile" class="profile-link">
@@ -83,9 +112,7 @@
                 <p>Your recorded usage across Nexint bots.</p>
             </div>
 
-            <a href="/dashboard/analytics">
-                Detailed analytics ↗
-            </a>
+            <a href="/dashboard/analytics"> Detailed analytics ↗ </a>
         </div>
 
         {#if personal}
@@ -133,20 +160,16 @@
             <div class="panel empty">
                 {#if data.analyticsStatus === "opted_out"}
                     <h3>Analytics disabled</h3>
-                    <p>
-                        Your analytics opt-out preference is respected.
-                    </p>
+                    <p>Your analytics opt-out preference is respected.</p>
                 {:else if data.analyticsStatus === "not_found"}
                     <h3>No activity recorded</h3>
                     <p>
-                        There are no recorded commands associated
-                        with your account yet.
+                        There are no recorded commands associated with your
+                        account yet.
                     </p>
                 {:else}
                     <h3>Analytics unavailable</h3>
-                    <p>
-                        Your personal statistics could not be retrieved.
-                    </p>
+                    <p>Your personal statistics could not be retrieved.</p>
                 {/if}
             </div>
         {/if}
@@ -161,11 +184,19 @@
                 <p>Aggregate analytics across all tracked bots.</p>
             </div>
 
-            <span class="updated">
-                {data.updatedAt
-                    ? `Updated ${formatDateTime(data.updatedAt)}`
-                    : "Unavailable"}
-            </span>
+            <div class="refresh-controls">
+                <span class="updated">
+                    Checked {formatDateTime(data.updatedAt)}
+                </span>
+
+                <button type="button" onclick={refresh} disabled={refreshing}>
+                    {#if refreshing}
+                        Refreshing...
+                    {:else}
+                        Refresh
+                    {/if}
+                </button>
+            </div>
         </div>
 
         {#if network}
@@ -197,54 +228,18 @@
         {:else}
             <div class="panel empty">
                 <h3>Network statistics unavailable</h3>
-                <p>
-                    NexAPI aggregate analytics could not be retrieved.
-                </p>
+                <p>NexAPI aggregate analytics could not be retrieved.</p>
             </div>
         {/if}
     </section>
 
     <!-- Registered services -->
 
-    <section>
-        <div class="section-heading">
-            <div>
-                <h2>Registered services</h2>
-                <p>Nexint bots configured in this dashboard.</p>
-            </div>
-
-            <span class="service-count">
-                {data.bots.length} registered
-            </span>
-        </div>
-
-        <div class="services">
-            {#each data.bots as bot}
-                <article class="service">
-                    <div
-                        class="service-icon"
-                        style:--bot-color={bot.color}
-                    >
-                        <span>◆</span>
-                    </div>
-
-                    <div class="service-info">
-                        <strong>{bot.name}</strong>
-                        <small>Discord application</small>
-                    </div>
-
-                    <span class="registered">
-                        Registered
-                    </span>
-                </article>
-            {/each}
-        </div>
-
-        <p class="disclaimer">
-            Registration indicates that a bot is configured in the
-            frontend. It does not indicate live connectivity or uptime.
-        </p>
-    </section>
+    <ServiceStatus
+        services={data.services}
+        available={data.servicesAvailable}
+        isAdmin={data.isAdmin}
+    />
 
     <!-- Recent activity -->
 
@@ -346,27 +341,13 @@
 
     <!-- Notifications placeholder -->
 
-    <section>
-        <div class="section-heading">
-            <div>
-                <h2>Notifications</h2>
-                <p>Important updates across your Nexint account.</p>
-            </div>
-        </div>
+    <Notifications
+        notifications={data.notifications}
+        status={data.notificationsStatus}
+        {form}
+    />
 
-        <div class="panel empty notification-empty">
-            <span class="notification-icon">♧</span>
-            <h3>Notification center coming later</h3>
-            <p>
-                A notification feed requires a dedicated
-                NexAPI notification endpoint.
-            </p>
-        </div>
-    </section>
-
-    <footer>
-        Powered by NexAPIv2 · Nexint Network
-    </footer>
+    <footer>Powered by NexAPIv2 · Nexint Network</footer>
 </div>
 
 <style>
@@ -714,5 +695,21 @@
         .network-grid {
             grid-template-columns: 1fr 1fr;
         }
+    }
+    .refresh-controls {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .refresh-controls button {
+        padding: 6px 12px;
+        font-size: 11px;
+    }
+
+    .refresh-controls button:disabled {
+        opacity: 0.5;
+        cursor: wait;
     }
 </style>

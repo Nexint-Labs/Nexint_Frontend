@@ -1,7 +1,4 @@
-import {
-    queryAPI,
-    postAPI
-} from "#lib/server/api/fetch.js";
+import { queryAPI } from "#lib/server/api/fetch.js";
 
 export const getNotifications = async function (
     userId,
@@ -15,8 +12,9 @@ export const getNotifications = async function (
 };
 
 export const markNotificationsRead = async function (userId) {
-    return await postAPI("/notifs", {
+    return await queryAPI("/notifs", {
         userId,
-        refresh: true
+        refresh: true,
+        viewAll: false
     });
 };
