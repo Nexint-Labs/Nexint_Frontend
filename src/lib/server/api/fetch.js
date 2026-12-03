@@ -84,11 +84,7 @@ export const requestAPI = async function (
 
         return result;
     } catch (error) {
-        log.error(
-            "NexAPI request failed:",
-            endpoint,
-            error
-        );
+        log.error(`NexAPI request failed: ${endpoint}`, error);
 
         return {
             error: true,
