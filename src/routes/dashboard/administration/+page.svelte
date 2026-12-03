@@ -5,7 +5,6 @@
     let restarting = $state(false);
 
     import LiveServices from "#lib/components/LiveServices.svelte";
-    import { log } from "@nexint/lumina/core/log.mjs";
 
     let { data, form } = $props();
 
@@ -19,7 +18,7 @@
         try {
             await invalidate("nexint:administration");
         } catch (error) {
-            log.error("Administration refresh failed:", error);
+            console.error("Administration refresh failed:", error);
         } finally {
             refreshing = false;
         }
