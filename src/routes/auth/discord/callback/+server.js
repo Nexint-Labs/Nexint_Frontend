@@ -3,11 +3,11 @@ import { redirect, error } from "@sveltejs/kit";
 import {
     exchangeCode,
     getDiscordUser
-} from "$lib/server/auth/discord.js";
+} from "#lib/server/auth/discord.js";
 
 import {
     createSession
-} from "$lib/server/auth/session.js";
+} from "#lib/server/auth/session.js";
 
 export const GET = async function ({ url, cookies }) {
     const code = url.searchParams.get("code");

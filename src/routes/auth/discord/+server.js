@@ -4,7 +4,7 @@ import { dev } from "$app/environment";
 
 import {
     getAuthorizationURL
-} from "$lib/server/auth/discord.js";
+} from "#lib/server/auth/discord.js";
 
 export const GET = function ({ cookies }) {
     const state = randomBytes(32).toString("hex");

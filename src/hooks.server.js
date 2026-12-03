@@ -1,7 +1,7 @@
 import {
     getSession,
     isAdmin
-} from "$lib/server/auth/session.js";
+} from "#lib/server/auth/session.js";
 
 export const handle = async function ({
     event,
