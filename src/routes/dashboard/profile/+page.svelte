@@ -1,11 +1,10 @@
-
 <script>
     let { data } = $props();
 
     let avatarURL = $derived(
         data.user.avatar
             ? `https://cdn.discordapp.com/avatars/${data.user.id}/${data.user.avatar}.png?size=256`
-            : null
+            : null,
     );
 </script>
 
@@ -76,9 +75,54 @@
         </div>
     </section>
 
+    <section class="details">
+        <h2>Marriage</h2>
+        <p>Your marriage across the Nexint network.</p>
+
+        <div class="details-card">
+            <div class="detail">
+                <span>Relationship status</span>
+
+                {#if data.marriage.status === "married"}
+                    <strong class="connected">💍 Married</strong>
+                {:else if data.marriage.status === "single"}
+                    <strong>Single</strong>
+                {:else if data.marriage.status === "private"}
+                    <strong>Private</strong>
+                {:else}
+                    <strong>Unavailable</strong>
+                {/if}
+            </div>
+
+            {#if data.marriage.status === "married"}
+                <div class="detail">
+                    <span>Partner</span>
+
+                    <strong>
+                        <a
+                            href={`https://discord.com/users/${data.marriage.partnerId}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            {data.marriage.partnerName}
+                        </a>
+                    </strong>
+                </div>
+
+                <div class="detail">
+                    <span>Married since</span>
+
+                    <strong>
+                        {new Date(data.marriage.date).toLocaleDateString()}
+                    </strong>
+                </div>
+            {/if}
+        </div>
+    </section>
+
     <footer>
-        Profile information is provided by Discord OAuth2.
-        This page is read-only.
+        Profile information is provided by Discord OAuth2. This page is
+        read-only.
     </footer>
 </div>
 
@@ -242,5 +286,14 @@
         .detail {
             flex-wrap: wrap;
         }
+    }
+
+    .detail a {
+        color: var(--accent);
+        text-decoration: none;
+    }
+
+    .detail a:hover {
+        text-decoration: underline;
     }
 </style>
