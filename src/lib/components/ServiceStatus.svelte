@@ -1,5 +1,10 @@
 <script>
-    let { services = [], available = false, isAdmin = false } = $props();
+    let {
+        services = [],
+        available = false,
+        isAdmin = false,
+        live = false,
+    } = $props();
 
     let connected = $derived(
         services.filter((service) => service.status === "online").length,
@@ -74,7 +79,14 @@
     <div class="heading">
         <div>
             <h2>Service status</h2>
-            <p>Live NexAPI connection monitoring.</p>
+            <p>
+                {#if live}
+                    <span class="live-indicator">● Live</span>
+                    · Event-driven monitoring
+                {:else}
+                    Periodic service monitoring
+                {/if}
+            </p>
         </div>
 
         <span class="summary">
@@ -197,6 +209,11 @@
 </section>
 
 <style>
+    .live-indicator {
+        color: #72c472;
+        font-weight: 600;
+    }
+
     .service-actions {
         display: flex;
         flex-wrap: wrap;
@@ -216,7 +233,7 @@
         opacity: 0.4;
         cursor: not-allowed;
     }
-    
+
     .heading {
         display: flex;
         align-items: center;
