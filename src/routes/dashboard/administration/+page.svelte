@@ -39,11 +39,10 @@
             <p>Manage Nexint infrastructure and connected applications.</p>
         </div>
 
-        <a href="/dashboard/administration/guilds" class="guild-link">
-            Guild Directory
-        </a>
-
         <div class="header-actions">
+            <a href="/dashboard/administration/guilds" class="guild-link">
+                Guild Directory
+            </a>
             <button
                 type="button"
                 onclick={refresh}
