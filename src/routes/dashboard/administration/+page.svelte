@@ -1,9 +1,10 @@
-
 <script>
     import { invalidate } from "$app/navigation";
+    import { enhance } from "$app/forms";
 
-    import LiveServices from
-        "#lib/components/LiveServices.svelte";
+    let restarting = $state(false);
+
+    import LiveServices from "#lib/components/LiveServices.svelte";
 
     let { data, form } = $props();
 
@@ -35,32 +36,68 @@
 
             <h1>Administration</h1>
 
-            <p>
-                Manage Nexint infrastructure and connected
-                applications.
-            </p>
+            <p>Manage Nexint infrastructure and connected applications.</p>
         </div>
 
-        <button
-            type="button"
-            onclick={refresh}
-            disabled={refreshing}
-        >
-            {#if refreshing}
-                Refreshing...
-            {:else}
-                Refresh
-            {/if}
-        </button>
+        <div class="header-actions">
+            <button
+                type="button"
+                onclick={refresh}
+                disabled={refreshing || restarting}
+            >
+                {#if refreshing}
+                    Refreshing...
+                {:else}
+                    Refresh
+                {/if}
+            </button>
+
+            <form
+                method="POST"
+                action="?/restartAll"
+                use:enhance={({ cancel }) => {
+                    if (
+                        restarting ||
+                        !confirm("Restart all eligible online services?")
+                    ) {
+                        cancel();
+                        return;
+                    }
+
+                    restarting = true;
+
+                    return async ({ update }) => {
+                        try {
+                            await update();
+                        } finally {
+                            restarting = false;
+                        }
+                    };
+                }}
+            >
+                <button
+                    type="submit"
+                    class="restart-all"
+                    disabled={restarting ||
+                        refreshing ||
+                        !data.servicesAvailable}
+                >
+                    {#if restarting}
+                        Dispatching...
+                    {:else}
+                        Restart All
+                    {/if}
+                </button>
+            </form>
+        </div>
     </header>
 
     <div class="notice">
         <strong>Administrator access</strong>
 
         <p>
-            Lifecycle operations affect running applications.
-            Restarting or refreshing a service may temporarily
-            interrupt its availability.
+            Lifecycle operations affect running applications. Restarting or
+            refreshing a service may temporarily interrupt its availability.
         </p>
     </div>
 
@@ -74,6 +111,59 @@
         </div>
     {/if}
 
+    <section class="control-plane">
+        <h2>Control Plane</h2>
+
+        <p>
+            Manage the infrastructure responsible for coordinating connected
+            applications.
+        </p>
+
+        <div class="control-actions">
+            <form
+                method="POST"
+                action="?/restartNexAPI"
+                use:enhance={({ cancel }) => {
+                    if (!confirm("Restart NexAPI?")) {
+                        cancel();
+                        return;
+                    }
+
+                    return async ({ update }) => {
+                        await update({
+                            invalidateAll: false,
+                        });
+                    };
+                }}
+            >
+                <button type="submit" class="restart-all">
+                    Restart NexAPI
+                </button>
+            </form>
+
+            <form
+                method="POST"
+                action="?/restartFrontend"
+                use:enhance={({ cancel }) => {
+                    if (!confirm("Restart Nexint Dashboard?")) {
+                        cancel();
+                        return;
+                    }
+
+                    return async ({ update }) => {
+                        await update({
+                            invalidateAll: false,
+                        });
+                    };
+                }}
+            >
+                <button type="submit" class="restart-all">
+                    Restart Dashboard
+                </button>
+            </form>
+        </div>
+    </section>
+
     <LiveServices
         services={data.services}
         available={data.servicesAvailable}
@@ -81,12 +171,47 @@
         onRefresh={refresh}
     />
 
-    <footer>
-        Powered by NexAPIv2 · Nexint Infrastructure
-    </footer>
+    <footer>Powered by NexAPIv2 · Nexint Infrastructure</footer>
 </div>
 
 <style>
+    .control-plane {
+        padding: 20px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+    }
+
+    .control-plane h2 {
+        font-size: 16px;
+        font-weight: 600;
+    }
+
+    .control-plane p {
+        margin-top: 6px;
+        color: var(--text-secondary);
+        font-size: 13px;
+    }
+
+    .control-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 16px;
+    }
+    
+    .header-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .restart-all {
+        color: var(--danger);
+        border: 1px solid var(--danger);
+    }
+
     .page {
         display: flex;
         flex-direction: column;

@@ -7,6 +7,14 @@ import {
     formatServices
 } from "#lib/server/api/services.js";
 
+import { postAPI } from "#lib/server/api/fetch.js";
+
+import {
+    gracefulShutdown
+} from "@nexint/lumina/power";
+
+let frontendRestarting = false;
+
 const requireAdmin = function (locals) {
     if (!locals.user) {
         redirect(303, "/");
@@ -83,5 +91,126 @@ export const actions = {
         return {
             serviceSuccess: result.desc
         };
+    },
+
+    restartAll: async function ({ locals }) {
+        requireAdmin(locals);
+
+        const result = await getServices();
+
+        if (result.error || !Array.isArray(result.content)) {
+            return fail(502, {
+                serviceError: "Could not retrieve services."
+            });
+        }
+
+        const services = result.content.filter(service =>
+            service.status === "online" &&
+            Array.isArray(service.instances) &&
+            service.instances.length === 1
+        );
+
+        if (!services.length) {
+            return fail(409, {
+                serviceError: "No eligible online services."
+            });
+        }
+
+        const results = await Promise.allSettled(
+            services.map(async service => {
+                const response = await serviceAction(
+                    service.name,
+                    "restart"
+                );
+
+                return {
+                    name: service.name,
+                    error: response.error,
+                    desc: response.desc
+                };
+            })
+        );
+
+        const dispatched = [];
+        const failed = [];
+
+        for (let i = 0; i < results.length; i++) {
+            const entry = results[i];
+
+            if (
+                entry.status === "fulfilled" &&
+                !entry.value.error
+            ) {
+                dispatched.push(services[i].name);
+            } else {
+                failed.push(services[i].name);
+            }
+        }
+
+        if (failed.length) {
+            return fail(502, {
+                serviceError:
+                    `Dispatched: ${dispatched.join(", ") || "None"}. ` +
+                    `Failed: ${failed.join(", ")}.`
+            });
+        }
+
+        return {
+            serviceSuccess:
+                `Restart dispatched to ${dispatched.length} services: ` +
+                dispatched.join(", ") + "."
+        };
+    },
+
+
+    restartNexAPI: async function ({ locals }) {
+        requireAdmin(locals);
+
+        const result = await postAPI("/lifecycle/restart");
+
+        if (result.error) {
+            return fail(502, {
+                serviceError:
+                    result.desc ?? "NexAPI restart failed."
+            });
+        }
+
+        return {
+            serviceSuccess:
+                "NexAPI is restarting. Services will reconnect automatically."
+        };
+    },
+
+    restartFrontend: async function ({ locals }) {
+        requireAdmin(locals);
+
+        if (frontendRestarting) {
+            return fail(409, {
+                serviceError: "Frontend restart already pending."
+            });
+        }
+
+        frontendRestarting = true;
+
+        setTimeout(async () => {
+            try {
+                await gracefulShutdown(
+                    "Remote Frontend Restart",
+                    false
+                );
+
+                process.exit(1);
+            } catch (error) {
+                frontendRestarting = false;
+
+                console.error("Frontend restart failed:", error);
+            }
+        }, 2000);
+
+        return {
+            serviceSuccess:
+                "Dashboard is restarting. Please reconnect shortly."
+        };
     }
+
 };
