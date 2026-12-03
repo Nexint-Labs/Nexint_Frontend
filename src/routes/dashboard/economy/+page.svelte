@@ -2,10 +2,18 @@
     import Chart from "#lib/components/charts/Chart.svelte";
     import { abbrevBalance } from "#lib/helpers/abbrevValues.js";
 
-    let { data, form } = $props();
+    let { data } = $props();
 
-    let account = $derived(form?.account ?? null);
+    let account = $derived(data.account ?? null);
     let ranking = $state("bank");
+
+    const formatNumber = function (value) {
+        if (value == null) {
+            return "Unavailable";
+        }
+
+        return Number(value).toLocaleString();
+    };
 
     const formatCurrency = function (value) {
         if (value == null) {
@@ -120,15 +128,15 @@
         </div>
 
         {#if account}
-            <form method="POST" action="?/account">
-                <button type="submit"> Refresh account </button>
-            </form>
+            <a href="/dashboard/economy" data-sveltekit-reload>
+                Refresh account
+            </a>
         {/if}
     </header>
 
-    {#if form?.error}
+    {#if data.accountError}
         <div class="error" role="alert">
-            {form.message}
+            {data.accountError}
         </div>
     {/if}
 
@@ -146,24 +154,24 @@
                 <div>
                     <span>Wallet balance</span>
 
-                    <strong>
-                        {formatNumber(account.balance)}
+                    <strong title={formatNumber(account.balance)}>
+                        {formatCurrency(account.balance)}
                     </strong>
                 </div>
 
                 <div>
                     <span>Bank balance</span>
 
-                    <strong>
-                        {formatNumber(account.bank)}
+                    <strong title={formatNumber(account.bank)}>
+                        {formatCurrency(account.bank)}
                     </strong>
                 </div>
 
                 <div>
                     <span>Inventory value</span>
 
-                    <strong>
-                        {formatNumber(account.itemNetWorth)}
+                    <strong title={formatNumber(account.itemNetWorth)}>
+                        {formatCurrency(account.itemNetWorth)}
                     </strong>
                 </div>
             </div>
@@ -189,12 +197,12 @@
             </div>
 
             <div class="capacity-labels">
-                <span>
-                    {formatNumber(account.bank)} used
+                <span title={formatNumber(account.bank)}>
+                    {formatCurrency(account.bank)} used
                 </span>
 
-                <span>
-                    {formatNumber(account.bankCapacity)} capacity
+                <span title={formatNumber(account.bankCapacity)}>
+                    {formatCurrency(account.bankCapacity)} capacity
                 </span>
             </div>
         </section>
@@ -213,8 +221,8 @@
                         {account.job}
                     </strong>
 
-                    <p class="accent">
-                        {formatNumber(account.wage)}
+                    <p class="accent" title={formatNumber(account.wage)}>
+                        {formatCurrency(account.wage)}
                         coins per work
                     </p>
                 {:else}
@@ -292,22 +300,14 @@
         <section class="panel welcome">
             <div class="welcome-icon">◎</div>
 
-            <h2>Your economy account</h2>
+            <h2>Economy account unavailable</h2>
 
             <p>
-                Access your wallet, bank, inventory and employment information.
+                {data.accountError ??
+                    "Your economy account could not be loaded."}
             </p>
 
-            <form method="POST" action="?/account">
-                <button class="primary" type="submit">
-                    Open economy account
-                </button>
-            </form>
-
-            <small>
-                If you do not have an economy account, one will be created for
-                you.
-            </small>
+            <a href="/dashboard/economy" data-sveltekit-reload> Try again </a>
         </section>
     {/if}
 
@@ -355,8 +355,8 @@
                             {entry.name}
                         </span>
 
-                        <strong>
-                            {formatNumber(entry.value)}
+                        <strong title={formatNumber(entry.value)}>
+                            {formatCurrency(entry.value)}
                         </strong>
                     </div>
                 {/each}
@@ -600,18 +600,6 @@
         color: var(--accent);
         border-radius: 18px;
         font-size: 36px;
-    }
-
-    .welcome small {
-        color: var(--text-muted);
-        font-size: 11px;
-    }
-
-    .primary {
-        color: var(--background);
-        background: var(--accent);
-        border-color: var(--accent);
-        font-weight: 600;
     }
 
     .primary:hover {
