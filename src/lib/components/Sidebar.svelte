@@ -47,10 +47,14 @@
         <div class="nav-group">
             <span class="nav-label">ACCOUNT</span>
 
-            <span class="nav-item disabled">
+            <a
+                class="nav-item"
+                class:active={pathname === "/dashboard/profile"}
+                href="/dashboard/profile"
+            >
                 <span class="nav-icon">◎</span>
                 Profile
-            </span>
+            </a>
 
             <a
                 class="nav-item"

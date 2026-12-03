@@ -1,8 +1,12 @@
+
 import { redirect } from "@sveltejs/kit";
 
 import {
-    queryUser
+    queryUser,
+    queryUsage
 } from "#lib/server/api/analytics.js";
+
+import { bots } from "#lib/config/bots.js";
 
 export const load = async function ({
     locals,
@@ -16,24 +20,32 @@ export const load = async function ({
         "Cache-Control": "private, no-store"
     });
 
-    const result = await queryUser(
-        locals.user.id
-    );
+    const [personalResult, networkResult] = await Promise.all([
+        queryUser(locals.user.id),
+        queryUsage()
+    ]);
 
     let analytics = null;
     let analyticsStatus = "unavailable";
 
-    if (!result.error && result.content) {
-        analytics = result.content;
+    if (!personalResult.error && personalResult.content) {
+        analytics = personalResult.content;
         analyticsStatus = "available";
-    } else if (result.status === 404) {
+    } else if (personalResult.status === 404) {
         analyticsStatus = "not_found";
     } else if (
-        result.status === 403 &&
-        result.title === "Opted Out"
+        personalResult.status === 403 &&
+        personalResult.title === "Opted Out"
     ) {
         analyticsStatus = "opted_out";
     }
+
+    const network = (
+        !networkResult.error &&
+        networkResult.content
+    )
+        ? networkResult.content
+        : null;
 
     return {
         user: {
@@ -44,9 +56,19 @@ export const load = async function ({
         },
 
         isAdmin: locals.isAdmin,
-        authenticated: true,
 
         analytics,
-        analyticsStatus
+        analyticsStatus,
+
+        network,
+        networkStatus: network ? "available" : "unavailable",
+
+        bots: bots.map(bot => ({
+            id: bot.id,
+            name: bot.name,
+            color: bot.color
+        })),
+
+        updatedAt: Date.now()
     };
 };
