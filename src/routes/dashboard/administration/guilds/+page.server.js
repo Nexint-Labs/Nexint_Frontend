@@ -25,8 +25,8 @@ export const load = async function ({
         "Cache-Control": "private, no-store"
     });
 
-    let botId = url.searchParams.get("botId");
-    let guildId = url.searchParams.get("guildId");
+    let botId = url.searchParams.get("botId") || null;
+    let guildId = url.searchParams.get("guildId") || null;
     let search = url.searchParams.get("search");
     let page = Number(url.searchParams.get("page") ?? 0);
     let view = url.searchParams.get("view") ?? "active";

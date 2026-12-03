@@ -225,36 +225,34 @@
         </div>
 
         {#if data.view === "history"}
-            <section class="directory">
+            <section class="history-directory">
                 {#each data.events as event (event.id)}
-                    <article class="guild-row">
+                    <article class="history-row" class:joined={event.type === "join"} class:left={event.type === "leave"}>
+                        <div class="event-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                {#if event.type === "join"}
+                                    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
+                                {:else}
+                                    <path d="M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4M16 17l5-5-5-5M21 12H9" />
+                                {/if}
+                            </svg>
+                        </div>
                         <div class="guild-info">
+                            <div class="event-label">
+                                {#if event.type === "join"}
+                                    Joined Server
+                                {:else}
+                                    Left Server
+                                {/if}
+                            </div>
                             <strong>{event.guildName}</strong>
-
                             <span>{event.guildId}</span>
-
-                            <span>
-                                {getBotName(event.botId)}
-                                · {formatDate(event.timestamp)}
-                            </span>
+                            <span>Bot: {getBotName(event.botId)}</span>
                         </div>
-
-                        <div
-                            class="status"
-                            class:active={event.type === "join"}
-                            class:departed={event.type === "leave"}
-                        >
-                            {#if event.type === "join"}
-                                Joined
-                            {:else}
-                                Left
-                            {/if}
-                        </div>
+                        <div class="event-time">{formatDate(event.timestamp)}</div>
                     </article>
                 {:else}
-                    <div class="empty">
-                        No guild events found.
-                    </div>
+                    <div class="empty">No guild events found.</div>
                 {/each}
             </section>
         {:else}
@@ -600,6 +598,72 @@
         .guild-actions {
             flex-direction: row;
             justify-content: flex-end;
+            width: 100%;
+        }
+    }
+
+    .history-directory {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .history-row {
+        --event-color: var(--text-secondary);
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 20px;
+        background: color-mix(in srgb, var(--surface) 92%, var(--event-color) 8%);
+        border: 1px solid color-mix(in srgb, var(--event-color) 24%, var(--border));
+        border-left: 4px solid var(--event-color);
+        border-radius: var(--radius);
+    }
+
+    .history-row.joined {
+        --event-color: #4ade80;
+    }
+
+    .history-row.left {
+        --event-color: #f87171;
+    }
+
+    .event-icon {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        flex-shrink: 0;
+        color: var(--event-color);
+        background: color-mix(in srgb, var(--event-color) 14%, transparent);
+        border-radius: 12px;
+    }
+
+    .event-label {
+        color: var(--event-color);
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+    }
+
+    .history-row .guild-info strong {
+        font-size: 16px;
+    }
+
+    .event-time {
+        color: var(--text-secondary);
+        font-size: 13px;
+        text-align: right;
+    }
+
+    @media (max-width: 600px) {
+        .history-row {
+            flex-wrap: wrap;
+            padding: 16px;
+        }
+
+        .event-time {
             width: 100%;
         }
     }
