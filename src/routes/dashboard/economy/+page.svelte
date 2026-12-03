@@ -602,10 +602,6 @@
         font-size: 36px;
     }
 
-    .primary:hover {
-        background: var(--accent-hover);
-    }
-
     .empty {
         display: grid;
         place-items: center;
