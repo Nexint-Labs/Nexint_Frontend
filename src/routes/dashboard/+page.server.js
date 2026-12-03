@@ -30,7 +30,7 @@ const formatServices = function (result, isAdmin) {
             instances: []
         };
 
-        if (isAdmin) {
+        if (isAdmin && Array.isArray(service.instances)) {
             entry.instances = service.instances.map(instance => ({
                 version: instance.version ?? null,
                 framework: instance.framework ?? null,
@@ -143,7 +143,6 @@ export const load = async function ({
         network,
         networkStatus,
 
-        bots,
         services,
 
         servicesAvailable:
