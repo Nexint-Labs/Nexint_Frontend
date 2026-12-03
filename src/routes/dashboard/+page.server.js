@@ -11,69 +11,41 @@ import {
     markNotificationsRead
 } from "#lib/server/api/notifications.js";
 
-import { getServices } from "#lib/server/api/services.js";
-import { bots } from "#lib/config/bots.js";
-
-const normalizeName = function (name) {
-    return String(name ?? "")
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, "")
-        .replace(/bot$/, "");
-};
+import {
+    getServices,
+    serviceAction
+} from "#lib/server/api/services.js";
 
 const formatServices = function (result, isAdmin) {
-    const services = [];
+    if (result.error || !Array.isArray(result.content)) {
+        return [];
+    }
 
-    const available =
-        !result.error &&
-        Array.isArray(result.content);
-
-    for (const bot of bots) {
+    return result.content.map(service => {
         const entry = {
-            id: bot.id,
-            name: bot.name,
-            color: bot.color,
-            status: "unavailable",
+            id: service.name,
+            name: service.name,
+            color: "#39c5bb",
+            status: service.status,
             instances: []
         };
 
-        if (available) {
-            const matches = result.content.filter(service =>
-                normalizeName(service.name) ===
-                normalizeName(bot.name)
-            );
-
-            entry.status = "disconnected";
-
-            if (matches.length) {
-                entry.status = "stale";
-
-                if (matches.some(service =>
-                    service.status === "online"
-                )) {
-                    entry.status = "online";
-                }
-
-                if (isAdmin) {
-                    entry.instances = matches.map(service => ({
-                        version: service.version ?? null,
-                        framework: service.framework ?? null,
-                        frameworkVersion:
-                            service.frameworkVersion ?? null,
-                        pid: service.pid ?? null,
-                        uptime: service.uptime ?? null,
-                        memory: service.memory?.rss ?? null,
-                        lastHeartbeat:
-                            service.lastHeartbeat ?? null
-                    }));
-                }
-            }
+        if (isAdmin) {
+            entry.instances = service.instances.map(instance => ({
+                version: instance.version ?? null,
+                framework: instance.framework ?? null,
+                frameworkVersion:
+                    instance.frameworkVersion ?? null,
+                pid: instance.pid ?? null,
+                uptime: instance.uptime ?? null,
+                memory: instance.memory?.rss ?? null,
+                lastHeartbeat:
+                    instance.lastHeartbeat ?? null
+            }));
         }
 
-        services.push(entry);
-    }
-
-    return services;
+        return entry;
+    });
 };
 
 export const load = async function ({
@@ -205,6 +177,40 @@ export const actions = {
         return {
             success: true,
             message: "Notifications marked as read."
+        };
+    },
+    manageService: async function ({ locals, request }) {
+        if (!locals.user || !locals.isAdmin) {
+            return fail(403, {
+                serviceError: "Insufficient permissions."
+            });
+        }
+
+        const form = await request.formData();
+
+        const name = form.get("name");
+        const action = form.get("action");
+
+        if (
+            typeof name !== "string" ||
+            !["restart", "refresh", "reload"].includes(action)
+        ) {
+            return fail(400, {
+                serviceError: "Invalid service operation."
+            });
+        }
+
+        const result = await serviceAction(name, action);
+
+        if (result.error) {
+            return fail(502, {
+                serviceError:
+                    result.desc ?? "Service operation failed."
+            });
+        }
+
+        return {
+            serviceSuccess: result.desc
         };
     }
 };

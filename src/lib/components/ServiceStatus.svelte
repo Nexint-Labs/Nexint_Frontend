@@ -1,15 +1,8 @@
-
 <script>
-    let {
-        services = [],
-        available = false,
-        isAdmin = false
-    } = $props();
+    let { services = [], available = false, isAdmin = false } = $props();
 
     let connected = $derived(
-        services.filter(service =>
-            service.status === "online"
-        ).length
+        services.filter((service) => service.status === "online").length,
     );
 
     const formatMemory = function (bytes) {
@@ -97,10 +90,7 @@
         {#each services as service (service.id)}
             <article class="service">
                 <div class="service-header">
-                    <div
-                        class="service-icon"
-                        style:--bot-color={service.color}
-                    >
+                    <div class="service-icon" style:--bot-color={service.color}>
                         ◆
                     </div>
 
@@ -167,13 +157,39 @@
                         </div>
                     {/each}
                 {/if}
+
+                {#if isAdmin}
+                    <form
+                        method="POST"
+                        action="?/manageService"
+                        class="service-actions"
+                        onsubmit={(event) => {
+                            if (!confirm(`Manage ${service.name}?`)) {
+                                event.preventDefault();
+                            }
+                        }}
+                    >
+                        <input type="hidden" name="name" value={service.name} />
+
+                        {#each ["restart", "refresh", "reload"] as action}
+                            <button
+                                type="submit"
+                                name="action"
+                                value={action}
+                                disabled={service.status !== "online"}
+                            >
+                                {action}
+                            </button>
+                        {/each}
+                    </form>
+                {/if}
             </article>
         {/each}
     </div>
 
     <p class="note">
-        Connection status reflects Prism's connection to NexAPI,
-        not Discord gateway readiness.
+        Connection status reflects Prism's connection to NexAPI, not Discord
+        gateway readiness.
         {#if isAdmin}
             Memory and uptime refer to the Prism parent process.
         {/if}
@@ -181,6 +197,26 @@
 </section>
 
 <style>
+    .service-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+    }
+
+    .service-actions button {
+        flex: 1;
+        font-size: 11px;
+        text-transform: capitalize;
+    }
+
+    .service-actions button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+    
     .heading {
         display: flex;
         align-items: center;
@@ -233,11 +269,7 @@
         flex-shrink: 0;
         border-radius: 10px;
         color: var(--bot-color);
-        background: color-mix(
-            in srgb,
-            var(--bot-color) 12%,
-            transparent
-        );
+        background: color-mix(in srgb, var(--bot-color) 12%, transparent);
     }
 
     .identity {
