@@ -1,0 +1,57 @@
+import { queryAPI } from "#lib/server/api/fetch.js";
+
+/**
+ * Retrieves aggregate command usage.
+ */
+export const queryUsage = async function (
+    botId = null,
+    module = null
+) {
+    return await queryAPI("/analytics/usage", {
+        botId,
+        module
+    });
+};
+
+/**
+ * Retrieves individual user analytics.
+ */
+export const queryUser = async function (
+    userId,
+    botId = null,
+    module = null
+) {
+    return await queryAPI("/analytics/user", {
+        userId,
+        botId,
+        module
+    });
+};
+
+/**
+ * Retrieves historical command activity.
+ */
+export const queryUsageHistory = async function (
+    botId = null,
+    module = null,
+    period = "24h",
+    groupBy = "total"
+) {
+    return await queryAPI("/analytics/history", {
+        botId,
+        module,
+        period,
+        groupBy
+    });
+};
+
+/**
+ * Retrieves command usage by module.
+ */
+export const queryModuleUsage = async function (
+    botId = null
+) {
+    return await queryAPI("/analytics/modules", {
+        botId
+    });
+};
