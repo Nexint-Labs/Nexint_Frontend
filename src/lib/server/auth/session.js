@@ -3,8 +3,8 @@ import {
     timingSafeEqual
 } from "node:crypto";
 
-import { env } from "$env/dynamic/private";
-import { dev } from "$app/environment";
+const env = process.env;
+const dev = process.env.NODE_ENV === "development";
 
 const sessionName = "nexint_session";
 const sessionTTL = 86400; // 24 hours

@@ -1,4 +1,12 @@
-import { env } from "$env/dynamic/private";
+const env = process.env;
+
+const clientId = env.DISCORD_CLIENT_ID;
+const clientSecret = env.DISCORD_CLIENT_SECRET;
+const redirectURI = env.DISCORD_REDIRECT_URI;
+
+if (!clientId || !clientSecret || !redirectURI) {
+    throw new Error("Missing Discord OAuth2 configuration.");
+}
 
 const discordAPI = "https://discord.com/api/v10";
 
@@ -10,16 +18,8 @@ export const getAuthorizationURL = function (state) {
         "https://discord.com/oauth2/authorize"
     );
 
-    url.searchParams.set(
-        "client_id",
-        env.DISCORD_CLIENT_ID
-    );
-
-    url.searchParams.set(
-        "redirect_uri",
-        env.DISCORD_REDIRECT_URI
-    );
-
+    url.searchParams.set("client_id", clientId);
+    url.searchParams.set("redirect_uri", redirectURI);
     url.searchParams.set("response_type", "code");
     url.searchParams.set("scope", "identify");
     url.searchParams.set("state", state);
@@ -32,10 +32,10 @@ export const getAuthorizationURL = function (state) {
  */
 export const exchangeCode = async function (code) {
     const body = new URLSearchParams({
-        client_id: env.DISCORD_CLIENT_ID,
-        client_secret: env.DISCORD_CLIENT_SECRET,
+        client_id: clientId,
+        client_secret: clientSecret,
         grant_type: "authorization_code",
-        redirect_uri: env.DISCORD_REDIRECT_URI,
+        redirect_uri: redirectURI,
         code
     });
 
