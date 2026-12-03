@@ -5,10 +5,7 @@
 </script>
 
 <div class="dashboard">
-    <Sidebar
-        user={data.user}
-        isAdmin={data.isAdmin}
-    />
+    <Sidebar user={data.user} isAdmin={data.isAdmin} pathname={data.pathname} />
 
     <div class="workspace">
         <header class="topbar">

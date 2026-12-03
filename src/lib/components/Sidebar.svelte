@@ -1,5 +1,5 @@
 <script>
-    let { user, isAdmin } = $props();
+    let { user, isAdmin, pathname } = $props();
 </script>
 
 <aside class="sidebar">
@@ -16,16 +16,23 @@
         <div class="nav-group">
             <span class="nav-label">WORKSPACE</span>
 
-            <a class="nav-item active" href="/dashboard">
+            <a
+                class="nav-item"
+                class:active={pathname === "/dashboard"}
+                href="/dashboard"
+            >
                 <span class="nav-icon">▦</span>
                 Overview
             </a>
 
-            <span class="nav-item disabled">
+            <a
+                class="nav-item"
+                class:active={pathname === "/dashboard/analytics"}
+                href="/dashboard/analytics"
+            >
                 <span class="nav-icon">▥</span>
                 Analytics
-                <small>Soon</small>
-            </span>
+            </a>
 
             <span class="nav-item disabled">
                 <span class="nav-icon">◇</span>
@@ -82,14 +89,10 @@
         {/if}
 
         <form method="POST" action="/auth/logout">
-            <button type="submit">
-                Sign out
-            </button>
+            <button type="submit"> Sign out </button>
         </form>
 
-        <p class="version">
-            Nexint Network · v0.0.1
-        </p>
+        <p class="version">Nexint Network · v0.0.1</p>
     </div>
 </aside>
 
@@ -287,7 +290,7 @@
         }
 
         nav {
-            display: none;
+            display: block;
         }
 
         .sidebar-footer {
