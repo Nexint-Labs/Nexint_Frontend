@@ -19,6 +19,7 @@ export const GET = function ({ cookies }) {
 
     redirect(
         302,
-        getAuthorizationURL(state)
+        getAuthorizationURL(state),
+        { external: ["https://discord.com"] }
     );
 };
