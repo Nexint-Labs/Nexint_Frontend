@@ -34,11 +34,14 @@
                 Analytics
             </a>
 
-            <span class="nav-item disabled">
-                <span class="nav-icon">◇</span>
+            <a
+                class="nav-item"
+                class:active={pathname === "/dashboard/economy"}
+                href="/dashboard/economy"
+            >
+                <span class="nav-icon">◎</span>
                 Economy
-                <small>Soon</small>
-            </span>
+            </a>
         </div>
 
         <div class="nav-group">
