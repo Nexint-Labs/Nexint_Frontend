@@ -5,6 +5,10 @@ import {
     queryGuildHistory
 } from "#lib/server/api/guilds.js";
 
+import {
+    queryAnalyticsBots
+} from "#lib/server/api/analytics.js";
+
 export const load = async function ({
     locals,
     url,
@@ -72,13 +76,26 @@ export const load = async function ({
         );
     }
 
+    const botResult = await queryAnalyticsBots();
+
+    let bots = [];
+
+    if (
+        botResult &&
+        !botResult.error &&
+        Array.isArray(botResult.content)
+    ) {
+        bots = botResult.content;
+    }
+
     return {
+        bots,
         botId,
         guildId,
         search,
         page,
         view,
-
+        
         available:
             result.error === false &&
             !!result.content,

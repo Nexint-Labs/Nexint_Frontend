@@ -55,3 +55,10 @@ export const queryModuleUsage = async function (
         botId
     });
 };
+
+/**
+ * Retrieves registered and historical analytics bots.
+ */
+export const queryAnalyticsBots = async function () {
+    return await queryAPI("/analytics/bots", {});
+};

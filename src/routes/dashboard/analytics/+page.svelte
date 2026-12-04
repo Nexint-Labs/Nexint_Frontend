@@ -3,7 +3,18 @@
 
     let { data } = $props();
 
-    import { getBotName, getBotColor } from "#lib/config/bots.js";
+    import {
+        getBotName as resolveBotName,
+        getBotColor as resolveBotColor,
+    } from "#lib/config/bots.js";
+
+    const getBotName = function (id) {
+        return resolveBotName(data.bots, id);
+    };
+
+    const getBotColor = function (id) {
+        return resolveBotColor(data.bots, id);
+    };
 
     const palette = [
         "#39c5bb",

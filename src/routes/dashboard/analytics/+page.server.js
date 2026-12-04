@@ -3,10 +3,9 @@ import { redirect } from "@sveltejs/kit";
 import {
     queryUsage,
     queryUsageHistory,
-    queryModuleUsage
+    queryModuleUsage,
+    queryAnalyticsBots
 } from "#lib/server/api/analytics.js";
-
-import { bots, getBot } from "#lib/config/bots.js";
 
 const periods = ["24h", "7d", "30d"];
 const groupings = ["total", "module", "bot"];
@@ -26,7 +25,7 @@ export const load = async function ({
 
     let period = url.searchParams.get("period") ?? "24h";
     let groupBy = url.searchParams.get("groupBy") ?? "total";
-    let botId = url.searchParams.get("botId");
+    let botId = url.searchParams.get("botId") || null;
 
     if (!periods.includes(period)) {
         period = "24h";
@@ -36,7 +35,7 @@ export const load = async function ({
         groupBy = "total";
     }
 
-    if (!getBot(botId)) {
+    if (botId && !/^\d{17,20}$/.test(botId)) {
         botId = null;
     }
 
@@ -52,7 +51,8 @@ export const load = async function ({
             period,
             groupBy
         ),
-        queryModuleUsage(botId)
+        queryModuleUsage(botId),
+        queryAnalyticsBots()
     ]);
 
     const getContent = function (result) {
@@ -63,12 +63,21 @@ export const load = async function ({
         return result.content;
     };
 
+    const discoveredBots = getContent(results[3]);
+
+    let bots = [];
+
+    if (Array.isArray(discoveredBots)) {
+        bots = discoveredBots;
+    }
+
     return {
         usage: getContent(results[0]),
         history: getContent(results[1]),
         modules: getContent(results[2]),
 
         bots,
+        botsAvailable: Array.isArray(discoveredBots),
         botId,
         period,
         groupBy,

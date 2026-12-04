@@ -5,29 +5,12 @@
 
     let refreshing = $state(false);
 
-    const bots = [
-        {
-            id: "1459057307215331359",
-            name: "Miku"
-        },
-        {
-            id: "1502561636513480724",
-            name: "Teto"
-        },
-        {
-            id: "1566650242907119707",
-            name: "Neru"
-        },
-        {
-            id: "1462609882279575705",
-            name: "Kanade"
-        }
-    ];
+    import { getBotName as resolveBotName } from "#lib/config/bots.js";
+
+    let bots = $derived(data.bots);
 
     const getBotName = function (botId) {
-        const bot = bots.find(bot => bot.id === botId);
-
-        return bot?.name ?? botId;
+        return resolveBotName(bots, botId);
     };
 
     const formatDate = function (timestamp) {
@@ -46,7 +29,7 @@
         view,
         page = 0,
         guildId = null,
-        botId = data.botId
+        botId = data.botId,
     ) {
         const params = new URLSearchParams();
 
@@ -65,8 +48,7 @@
             params.set("guildId", guildId);
         }
 
-        return "/dashboard/administration/guilds?" +
-            params.toString();
+        return "/dashboard/administration/guilds?" + params.toString();
     };
 
     const refresh = async function () {
@@ -84,7 +66,7 @@
     };
 
     let totalPages = $derived(
-        Math.max(1, Math.ceil(data.total / data.pageSize))
+        Math.max(1, Math.ceil(data.total / data.pageSize)),
     );
 </script>
 
@@ -95,28 +77,19 @@
 <div class="page">
     <header class="page-header">
         <div>
-            <span class="eyebrow">
-                NEXINT CONTROL PANEL
-            </span>
+            <span class="eyebrow"> NEXINT CONTROL PANEL </span>
 
             <h1>Guild Directory</h1>
 
             <p>
-                Inspect connected Discord servers
-                and guild membership history.
+                Inspect connected Discord servers and guild membership history.
             </p>
         </div>
 
         <div class="header-actions">
-            <a href="/dashboard/administration">
-                Administration
-            </a>
+            <a href="/dashboard/administration"> Administration </a>
 
-            <button
-                type="button"
-                onclick={refresh}
-                disabled={refreshing}
-            >
+            <button type="button" onclick={refresh} disabled={refreshing}>
                 {#if refreshing}
                     Refreshing...
                 {:else}
@@ -127,35 +100,22 @@
     </header>
 
     <div class="tabs">
-        <a
-            href={getURL("active")}
-            class:selected={data.view === "active"}
-        >
+        <a href={getURL("active")} class:selected={data.view === "active"}>
             Active Guilds
         </a>
 
-        <a
-            href={getURL("departed")}
-            class:selected={data.view === "departed"}
-        >
+        <a href={getURL("departed")} class:selected={data.view === "departed"}>
             Departed Guilds
         </a>
 
-        <a
-            href={getURL("history")}
-            class:selected={data.view === "history"}
-        >
+        <a href={getURL("history")} class:selected={data.view === "history"}>
             History
         </a>
     </div>
 
     {#key data}
         <form method="GET" class="filters">
-            <input
-                type="hidden"
-                name="view"
-                value={data.view}
-            />
+            <input type="hidden" name="view" value={data.view} />
 
             {#if data.view === "history"}
                 <input
@@ -189,9 +149,7 @@
                 {/each}
             </select>
 
-            <button type="submit">
-                Search
-            </button>
+            <button type="submit"> Search </button>
 
             <a href={"/dashboard/administration/guilds?view=" + data.view}>
                 Clear
@@ -227,13 +185,31 @@
         {#if data.view === "history"}
             <section class="history-directory">
                 {#each data.events as event (event.id)}
-                    <article class="history-row" class:joined={event.type === "join"} class:left={event.type === "leave"}>
+                    <article
+                        class="history-row"
+                        class:joined={event.type === "join"}
+                        class:left={event.type === "leave"}
+                    >
                         <div class="event-icon">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <svg
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
                                 {#if event.type === "join"}
-                                    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
+                                    <path
+                                        d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"
+                                    />
                                 {:else}
-                                    <path d="M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4M16 17l5-5-5-5M21 12H9" />
+                                    <path
+                                        d="M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4M16 17l5-5-5-5M21 12H9"
+                                    />
                                 {/if}
                             </svg>
                         </div>
@@ -249,7 +225,9 @@
                             <span>{event.guildId}</span>
                             <span>Bot: {getBotName(event.botId)}</span>
                         </div>
-                        <div class="event-time">{formatDate(event.timestamp)}</div>
+                        <div class="event-time">
+                            {formatDate(event.timestamp)}
+                        </div>
                     </article>
                 {:else}
                     <div class="empty">No guild events found.</div>
@@ -310,31 +288,27 @@
                                 {/if}
                             </div>
 
-                            <a href={getURL(
-                                "history",
-                                0,
-                                guild.guildId,
-                                guild.botId
-                            )}>
+                            <a
+                                href={getURL(
+                                    "history",
+                                    0,
+                                    guild.guildId,
+                                    guild.botId,
+                                )}
+                            >
                                 History
                             </a>
                         </div>
                     </article>
                 {:else}
-                    <div class="empty">
-                        No guilds found.
-                    </div>
+                    <div class="empty">No guilds found.</div>
                 {/each}
             </section>
         {/if}
 
         <div class="pagination">
             {#if data.page > 0}
-                <a href={getURL(
-                    data.view,
-                    data.page - 1,
-                    data.guildId
-                )}>
+                <a href={getURL(data.view, data.page - 1, data.guildId)}>
                     Previous
                 </a>
             {/if}
@@ -344,20 +318,14 @@
             </span>
 
             {#if data.page + 1 < totalPages && data.page < 10000}
-                <a href={getURL(
-                    data.view,
-                    data.page + 1,
-                    data.guildId
-                )}>
+                <a href={getURL(data.view, data.page + 1, data.guildId)}>
                     Next
                 </a>
             {/if}
         </div>
     {/if}
 
-    <footer>
-        Powered by NexAPIv2 · Nexint Infrastructure
-    </footer>
+    <footer>Powered by NexAPIv2 · Nexint Infrastructure</footer>
 </div>
 
 <style>
@@ -614,8 +582,13 @@
         align-items: center;
         gap: 16px;
         padding: 20px;
-        background: color-mix(in srgb, var(--surface) 92%, var(--event-color) 8%);
-        border: 1px solid color-mix(in srgb, var(--event-color) 24%, var(--border));
+        background: color-mix(
+            in srgb,
+            var(--surface) 92%,
+            var(--event-color) 8%
+        );
+        border: 1px solid
+            color-mix(in srgb, var(--event-color) 24%, var(--border));
         border-left: 4px solid var(--event-color);
         border-radius: var(--radius);
     }
