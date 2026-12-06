@@ -81,11 +81,13 @@ export const queryGrowth = async function (
 export const queryPerformance = async function (
     botId = null,
     period = "24h",
-    module = null
+    module = null,
+    metric = "response"
 ) {
     return await queryAPI("/analytics/performance", {
         botId,
         period,
-        module
+        module,
+        metric
     });
 };

@@ -4,6 +4,13 @@
     let { data, filterURL } = $props();
     let search = $state("");
     let sort = $state("executions");
+
+    const metrics = [
+        { value: "response", label: "Initial response" },
+        { value: "acknowledgement", label: "Acknowledgement" },
+        { value: "execution", label: "Execution duration" }
+    ];
+
     let summary = $derived(data.performance?.summary);
     const format = function (value, suffix = "", digits = 0) {
         if (value == null) return "Unavailable";
@@ -22,6 +29,7 @@
             view: "performance",
             period: data.period,
             groupBy: "total",
+            metric: data.metric ?? "response"
         });
         if (data.botId) params.set("botId", data.botId);
         if (module) params.set("module", module);
@@ -94,7 +102,7 @@
     );
     let failures = $derived(
         line(
-            [{ key: "errorRate", label: "Error rate", color: "#e85d75" }],
+            [{ key: "errorRate", label: "Sample error rate", color: "#e85d75" }],
             "%",
         ),
     );
@@ -103,12 +111,12 @@
             [
                 {
                     key: "executions",
-                    label: "Measured executions",
+                    label: "Measured samples",
                     color: "#39c5bb",
                 },
-                { key: "errors", label: "Failed executions", color: "#e85d75" },
+                { key: "errors", label: "Failed samples", color: "#e85d75" },
             ],
-            "Executions",
+            "Samples",
         ),
     );
     let distribution = $derived.by(() => {
@@ -141,149 +149,236 @@
                 }),
                 datasets: [
                     {
-                        label: "Executions per bucket",
+                        label: "Samples per bucket",
                         data: values,
                         backgroundColor: "#39c5bb",
                     },
                 ],
             },
-            options: options("Executions"),
+            options: options("Samples"),
         };
     });
 </script>
+
 
 <div class="view-stack">
     <div class="toolbar">
         <h2>Performance · UTC</h2>
         <div class="filters">
-            {#each ["24h", "7d", "30d", "90d"] as period}<a
+            {#each ["24h", "7d", "30d", "90d"] as period}
+                <a
                     class="filter"
                     class:active={data.period === period}
                     href={filterURL(period, "total")}
-                >
+                    >
                     {period}
-                </a>{/each}
+                </a>
+            {/each}
         </div>
     </div>
-    {#if data.module}<div class="toolbar">
+    <div class="filters">
+        {#each metrics as metric}
+            <a
+                class="filter"
+                class:active={data.metric === metric.value}
+                href={filterURL(data.period, "total", data.botId, "performance", metric.value)}
+                >
+                {metric.label}
+            </a>
+        {/each}
+    </div>
+
+    <p class="note">
+        {#if data.metric === "response"}
+            Time until the first response is successfully sent.
+        {:else if data.metric === "acknowledgement"}
+            Time until the interaction is successfully acknowledged.
+        {:else}
+            Entire command handler lifetime, including interactive sessions and intentional delays.
+        {/if}
+    </p>
+
+    {#if data.module}
+        <div class="toolbar">
             Module: {data.module}
             <a class="filter" href={moduleURL(null)}>Clear module filter</a>
-        </div>{/if}
-    {#if !data.performance}<div class="panel empty">
+        </div>
+    {/if}
+    {#if !data.performance}
+        <div class="panel empty">
             Performance data is unavailable.
         </div>
     {:else}
         <div class="metrics">
-            {#each [{ label: "Measured executions", value: format(summary?.executions) }, { label: "Success rate", value: format(summary?.successRate, "%", 2) }, { label: "Average latency", value: format(summary?.averageDuration, " ms", 2) }, { label: "P95 latency", value: percentile(summary?.p95) }, { label: "P99 latency", value: percentile(summary?.p99) }, { label: "Maximum latency", value: format(summary?.maxDuration, " ms") }] as metric}
+            {#each [
+                { label: "Measured samples", value: format(summary?.executions) },
+                { label: "Sample success rate", value: format(summary?.successRate, "%", 2) },
+                { label: "Average duration", value: format(summary?.averageDuration, " ms", 2) },
+                { label: "P95 upper bound", value: percentile(summary?.p95) },
+                { label: "P99 upper bound", value: percentile(summary?.p99) },
+                { label: "Maximum duration", value: format(summary?.maxDuration, " ms") }
+                ] as metric}
                 <div class="metric">
-                    <span>{metric.label}</span><strong>{metric.value}</strong>
+                    <span>{metric.label}</span>
+                    <strong>{metric.value}</strong>
                 </div>
             {/each}
         </div>
-        {#each [{ title: "Execution latency", config: latency }, { title: "Error rate", config: failures }, { title: "Execution volume", config: volume }, { title: "Latency distribution (ms)", config: distribution }] as chart}
+        {#each [
+            { title: "Duration over time", config: latency },
+            { title: "Sample error rate", config: failures },
+            { title: "Sample volume", config: volume },
+            { title: "Duration distribution (ms)", config: distribution }
+            ] as chart}
             <section class="panel">
-                <div class="panel-heading"><h2>{chart.title}</h2></div>
-                {#if chart.config}<Chart
+                <div class="panel-heading">
+                    <h2>{chart.title}</h2>
+                </div>
+                {#if chart.config}
+                    <Chart
                         config={chart.config}
                         height={280}
-                    />{:else}<div class="empty">
+                        />
+                {:else}
+                    <div class="empty">
                         No usable measurements.
-                    </div>{/if}
+                    </div>
+                {/if}
             </section>
         {/each}
         <section class="panel">
-            <div class="panel-heading"><h2>Performance by module</h2></div>
+            <div class="panel-heading">
+                <h2>Performance by module</h2>
+            </div>
             <div class="toolbar">
                 <input
                     aria-label="Search modules"
                     placeholder="Search modules"
                     bind:value={search}
-                /><label>
+                    />
+                <label>
                     Sort by <select bind:value={sort}>
-                        <option value="executions">Executions</option><option
-                            value="averageDuration"
+                    <option value="executions">Samples</option>
+                    <option
+                        value="averageDuration"
                         >
-                            Average latency
-                        </option><option value="p95">P95</option><option
-                            value="maxDuration"
+                        Average duration
+                    </option>
+                    <option value="p95">P95</option>
+                    <option
+                        value="maxDuration"
                         >
-                            Maximum latency
-                        </option><option value="errors">Errors</option><option
-                            value="errorRate"
+                        Maximum duration
+                    </option>
+                    <option value="errors">Errors</option>
+                    <option
+                        value="errorRate"
                         >
-                            Error rate
-                        </option>
-                    </select>
-                </label>
-            </div>
-            <div class="table-wrap">
-                <table>
-                    <thead>
+                        Sample error rate
+                    </option>
+                </select>
+            </label>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Module</th>
+                        <th>Samples</th>
+                        <th>
+                            Average
+                        </th>
+                        <th>P95</th>
+                        <th>Maximum</th>
+                        <th>Errors</th>
+                        <th>
+                            Sample error rate
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {#each modules as row}
                         <tr>
-                            <th>Module</th><th>Executions</th><th>
-                                Average
-                            </th><th>P95</th><th>Maximum</th><th>Errors</th><th>
-                                Error rate
-                            </th>
+                            <td>
+                                <a href={moduleURL(row.module)}>
+                                    {row.module}
+                                </a>
+                            </td>
+                            <td>{format(row.executions)}</td>
+                            <td>
+                                {format(row.averageDuration, " ms", 2)}
+                            </td>
+                            <td>{percentile(row.p95)}</td>
+                            <td>
+                                {format(row.maxDuration, " ms")}
+                            </td>
+                            <td>{format(row.errors)}</td>
+                            <td>
+                                {format(row.errorRate, "%", 2)}
+                            </td>
                         </tr>
-                    </thead><tbody>
-                        {#each modules as row}<tr>
-                                <td>
-                                    <a href={moduleURL(row.module)}>
-                                        {row.module}
-                                    </a>
-                                </td><td>{format(row.executions)}</td><td>
-                                    {format(row.averageDuration, " ms", 2)}
-                                </td><td>{percentile(row.p95)}</td><td>
-                                    {format(row.maxDuration, " ms")}
-                                </td><td>{format(row.errors)}</td><td>
-                                    {format(row.errorRate, "%", 2)}
-                                </td>
-                            </tr>{:else}<tr>
-                                <td colspan="7">No matching measurements.</td>
-                            </tr>{/each}
-                    </tbody>
-                </table>
-            </div>
-        </section>
-        <section class="panel">
-            <h2>Performance by bot</h2>
-            <div class="table-wrap">
-                <table>
-                    <thead>
+                    {:else}
                         <tr>
-                            <th>Bot</th><th>Executions</th><th>Average</th><th>
-                                P95
-                            </th><th>Error rate</th>
+                            <td colspan="7">No matching measurements.</td>
                         </tr>
-                    </thead><tbody>
-                        {#each data.performance.bots ?? [] as row}<tr>
-                                <td>
-                                    <a
-                                        href={filterURL(
-                                            data.period,
-                                            "total",
-                                            row.botId,
-                                        )}
+                    {/each}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="panel">
+        <h2>Performance by bot</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Bot</th>
+                        <th>Samples</th>
+                        <th>Average</th>
+                        <th>
+                            P95
+                        </th>
+                        <th>Sample error rate</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {#each data.performance.bots ?? [] as row}
+                        <tr>
+                            <td>
+                                <a
+                                    href={filterURL(
+                                    data.period,
+                                    "total",
+                                    row.botId,
+                                    )}
                                     >
-                                        {getBotName(data.bots, row.botId)}
-                                    </a>
-                                </td><td>{format(row.executions)}</td><td>
-                                    {format(row.averageDuration, " ms", 2)}
-                                </td><td>{percentile(row.p95)}</td><td>
-                                    {format(row.errorRate, "%", 2)}
-                                </td>
-                            </tr>{:else}<tr>
-                                <td colspan="5">No measurements.</td>
-                            </tr>{/each}
-                    </tbody>
-                </table>
-            </div>
-        </section>
-        <p class="note">
-            Percentiles are histogram upper bounds. Empty intervals are not
-            evidence of uptime. The current interval is partial. Opted-out users
-            and executions without duration are excluded.
-        </p>
-    {/if}
+                                    {getBotName(data.bots, row.botId)}
+                                </a>
+                            </td>
+                            <td>{format(row.executions)}</td>
+                            <td>
+                                {format(row.averageDuration, " ms", 2)}
+                            </td>
+                            <td>{percentile(row.p95)}</td>
+                            <td>
+                                {format(row.errorRate, "%", 2)}
+                            </td>
+                        </tr>
+                    {:else}
+                        <tr>
+                            <td colspan="5">No measurements.</td>
+                        </tr>
+                    {/each}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <p class="note">
+        Percentiles are histogram upper bounds. Empty intervals are not
+        evidence of uptime. The current interval is partial. Opted-out users
+        and commands without the selected duration are excluded. Failure rates describe
+        only measured samples, not all commands. Measurements are recorded when
+        the handler finishes.
+    </p>
+{/if}
 </div>

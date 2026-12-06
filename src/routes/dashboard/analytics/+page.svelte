@@ -1,52 +1,40 @@
 <script>
     import "./analytics.css";
+
     import Overview from "./components/Overview.svelte";
     import Growth from "./components/Growth.svelte";
     import Engagement from "./components/Engagement.svelte";
     import Performance from "./components/Performance.svelte";
 
+    import { getBotName as resolveBotName } from "#lib/config/bots.js";
+
     let { data } = $props();
 
-    import {
-        getBotName as resolveBotName,
-        getBotColor as resolveBotColor,
-    } from "#lib/config/bots.js";
+    const views = [
+        {
+            value: "overview",
+            label: "Overview",
+            desc: "Network at a glance",
+        },
+        {
+            value: "growth",
+            label: "Growth",
+            desc: "Servers and member reach",
+        },
+        {
+            value: "engagement",
+            label: "Engagement",
+            desc: "Commands and modules",
+        },
+        {
+            value: "performance",
+            label: "Performance",
+            desc: "Latency and failures",
+        },
+    ];
 
     const getBotName = function (id) {
         return resolveBotName(data.bots, id);
-    };
-
-    const getBotColor = function (id) {
-        return resolveBotColor(data.bots, id);
-    };
-
-    const palette = [
-        "#39c5bb",
-        "#f5c542",
-        "#e85d75",
-        "#8b8de8",
-        "#579bfc",
-        "#f49ac2",
-        "#72c472",
-        "#a0a0a0",
-    ];
-
-    const formatNumber = function (value) {
-        if (value == null) {
-            return "Unavailable";
-        }
-
-        return Number(value).toLocaleString();
-    };
-
-    const formatLabel = function (value, period) {
-        const date = new Date(Number(value));
-
-        if (period === "24h") {
-            return date.toISOString().slice(11, 16);
-        }
-
-        return date.toISOString().slice(5, 10);
     };
 
     const filterURL = function (
@@ -54,6 +42,7 @@
         groupBy,
         botId = data.botId,
         view = data.view,
+        metric = data.metric,
     ) {
         if (view !== "growth" && view !== "performance") {
             if (!["24h", "7d", "30d"].includes(period)) {
@@ -71,8 +60,12 @@
 
         if (view === "performance") {
             groupBy = "total";
-            if (period === "1y") period = "90d";
+
+            if (period === "1y") {
+                period = "90d";
+            }
         }
+
         const params = new URLSearchParams({
             period,
             groupBy,
@@ -83,13 +76,24 @@
             params.set("botId", botId);
         }
 
-        if (view === "performance" && data.view === "performance" && data.module) params.set("module", data.module);
+        if (view === "performance") {
+            params.set("metric", metric ?? "response");
+
+            if (data.view === "performance" && data.module) {
+                params.set("module", data.module);
+            }
+        }
+
         return `/dashboard/analytics?${params}`;
     };
 
-
-    let visibleBots = $derived(data.bots.filter(bot => bot.registered !== false || bot.id === data.botId));
+    let visibleBots = $derived(
+        data.bots.filter(
+            (bot) => bot.registered !== false || bot.id === data.botId,
+        ),
+    );
 </script>
+
 <svelte:head>
     <title>Analytics | Nexint Dashboard</title>
 </svelte:head>
@@ -137,13 +141,33 @@
         {/each}
     </div>
 
-<nav class="analytics-tabs" aria-label="Analytics views">
-{#each [{value:"overview",label:"Overview",desc:"Network at a glance"},{value:"growth",label:"Growth",desc:"Servers and member reach"},{value:"engagement",label:"Engagement",desc:"Commands and modules"},{value:"performance",label:"Performance",desc:"Latency and failures"}] as view}
-<a class="filter" class:active={data.view === view.value} href={filterURL(data.period,data.groupBy,data.botId,view.value)}><strong>{view.label}</strong><small>{view.desc}</small></a>
-{/each}
-</nav>
-{#if data.view === "growth"}<Growth {data} {filterURL} />
-{:else if data.view === "engagement"}<Engagement {data} {filterURL} />
-{:else if data.view === "performance"}<Performance {data} {filterURL} />
-{:else}<Overview {data} {filterURL} />{/if}
-<footer>Powered by NexAPIv2 · Nexint Network</footer></div>
+    <nav class="analytics-tabs" aria-label="Analytics views">
+        {#each views as view}
+            <a
+                class="filter"
+                class:active={data.view === view.value}
+                href={filterURL(
+                    data.period,
+                    data.groupBy,
+                    data.botId,
+                    view.value,
+                )}
+            >
+                <strong>{view.label}</strong>
+                <small>{view.desc}</small>
+            </a>
+        {/each}
+    </nav>
+
+    {#if data.view === "growth"}
+        <Growth {data} {filterURL} />
+    {:else if data.view === "engagement"}
+        <Engagement {data} {filterURL} />
+    {:else if data.view === "performance"}
+        <Performance {data} {filterURL} />
+    {:else}
+        <Overview {data} {filterURL} />
+    {/if}
+
+    <footer>Powered by NexAPIv2 · Nexint Network</footer>
+</div>
