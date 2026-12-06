@@ -77,3 +77,15 @@ export const queryGrowth = async function (
         groupBy
     });
 };
+
+export const queryPerformance = async function (
+    botId = null,
+    period = "24h",
+    module = null
+) {
+    return await queryAPI("/analytics/performance", {
+        botId,
+        period,
+        module
+    });
+};
