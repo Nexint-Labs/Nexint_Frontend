@@ -242,6 +242,16 @@
             value: data.usage?.commands24h,
             desc: "Current and previous 23 hours",
         },
+        {
+            label: "Servers",
+            value: data.reach?.guilds,
+            desc: "Connected guilds across online bots",
+        },
+        {
+            label: "Member Reach",
+            value: data.reach?.members,
+            desc: "Combined server memberships",
+        },
     ]);
 </script>
 
@@ -500,7 +510,7 @@
 
     .metrics {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 16px;
     }
 

@@ -1,4 +1,5 @@
 import { redirect } from "@sveltejs/kit";
+import { getServices } from "#lib/server/api/services.js";
 
 import {
     queryUsage,
@@ -52,7 +53,8 @@ export const load = async function ({
             groupBy
         ),
         queryModuleUsage(botId),
-        queryAnalyticsBots()
+        queryAnalyticsBots(),
+        getServices()
     ]);
 
     const getContent = function (result) {
@@ -62,6 +64,57 @@ export const load = async function ({
 
         return result.content;
     };
+
+    const services = getContent(results[4]);
+
+    let reach = null;
+
+    if (Array.isArray(services)) {
+        const botStats = {};
+
+        for (const service of services) {
+            if (!Array.isArray(service.instances)) continue;
+
+            for (const instance of service.instances) {
+                if (instance.status !== "online") continue;
+
+                const discord = instance.discord;
+
+                if (!discord?.botId) continue;
+                if (botId && discord.botId !== botId) continue;
+
+                if (!Number.isSafeInteger(discord.guilds)) continue;
+                if (!Number.isSafeInteger(discord.members)) continue;
+                if (discord.guilds < 0 || discord.members < 0) continue;
+
+                const existing = botStats[discord.botId];
+
+                if (
+                    existing &&
+                    existing.updatedAt >= discord.updatedAt
+                ) {
+                    continue;
+                }
+
+                botStats[discord.botId] = discord;
+            }
+        }
+
+        const records = Object.values(botStats);
+
+        if (records.length) {
+            reach = {
+                guilds: 0,
+                members: 0,
+                bots: records.length
+            };
+
+            for (const record of records) {
+                reach.guilds += record.guilds;
+                reach.members += record.members;
+            }
+        }
+    }
 
     const discoveredBots = getContent(results[3]);
 
@@ -75,6 +128,8 @@ export const load = async function ({
         usage: getContent(results[0]),
         history: getContent(results[1]),
         modules: getContent(results[2]),
+
+        reach,
 
         bots,
         botsAvailable: Array.isArray(discoveredBots),
