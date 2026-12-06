@@ -1,187 +1,72 @@
 import { redirect } from "@sveltejs/kit";
 import { getServices } from "#lib/server/api/services.js";
+import { queryUsage, queryUsageHistory, queryModuleUsage, queryAnalyticsBots, queryGrowth, queryPerformance } from "#lib/server/api/analytics.js";
 
-import {
-    queryUsage,
-    queryUsageHistory,
-    queryModuleUsage,
-    queryAnalyticsBots,
-    queryGrowth
-} from "#lib/server/api/analytics.js";
-
-const periods = ["24h", "7d", "30d"];
-const groupings = ["total", "module", "bot"];
-const views = ["overview", "growth", "engagement"];
-const growthPeriods = ["24h", "7d", "30d", "90d", "1y"];
-
-export const load = async function ({
-    locals,
-    url,
-    setHeaders
-}) {
-    if (!locals.user) {
-        redirect(303, "/");
-    }
-
-    setHeaders({
-        "Cache-Control": "private, no-store"
-    });
-
-    let period = url.searchParams.get("period") ?? "24h";
-    let groupBy = url.searchParams.get("groupBy") ?? "total";
-    let botId = url.searchParams.get("botId") || null;
-
+export const load = async function ({ locals, url, setHeaders }) {
+    if (!locals.user) redirect(303, "/");
+    setHeaders({ "Cache-Control": "private, no-store" });
     let view = url.searchParams.get("view") ?? "overview";
-
-    if (!views.includes(view)) {
-        view = "overview";
+    if (!["overview", "growth", "engagement", "performance"].includes(view)) view = "overview";
+    let periods = ["24h", "7d", "30d"];
+    if (view === "growth" || view === "performance") periods.push("90d");
+    if (view === "growth") periods.push("1y");
+    let period = url.searchParams.get("period") ?? "24h";
+    if (!periods.includes(period)) period = "24h";
+    let botId = url.searchParams.get("botId") || null;
+    if (botId && !/^\d{17,20}$/.test(botId)) botId = null;
+    let groupBy = url.searchParams.get("groupBy") ?? "total";
+    if (!["total", "module", "bot"].includes(groupBy)) groupBy = "total";
+    if (botId && groupBy === "bot") groupBy = "total";
+    if (view === "growth" && groupBy === "module") groupBy = "total";
+    if (view === "performance") groupBy = "total";
+    let module = null;
+    if (view === "performance") module = url.searchParams.get("module")?.trim() || null;
+    const requests = { bots: queryAnalyticsBots() };
+    if (view === "overview" || view === "engagement") {
+        requests.usage = queryUsage(botId);
+        requests.history = queryUsageHistory(botId, null, period, groupBy);
     }
-
-    if (view === "growth") {
-        if (!growthPeriods.includes(period)) {
-            period = "24h";
+    if (view === "engagement") requests.modules = queryModuleUsage(botId);
+    if (view === "overview" || view === "growth") requests.services = getServices();
+    if (view === "growth") requests.growth = queryGrowth(botId, period, groupBy);
+    if (view === "overview") requests.performance = queryPerformance(botId, "24h");
+    if (view === "performance") requests.performance = queryPerformance(botId, period, module);
+    const results = {};
+    await Promise.all(Object.entries(requests).map(async ([key, request]) => {
+        try {
+            const result = await request;
+            if (result && !result.error) results[key] = result.content;
+        } catch (error) {
+            results[key] = null;
         }
-    } else {
-        if (!periods.includes(period)) {
-            period = "24h";
+    }));
+    const botStats = Object.create(null);
+    let services = [];
+    if (Array.isArray(results.services)) services = results.services;
+    for (const service of services) {
+        if (!Array.isArray(service.instances)) continue;
+        for (const instance of service.instances) {
+            if (instance.status !== "online") continue;
+            const discord = instance.discord;
+            if (!discord?.botId || (botId && discord.botId !== botId)) continue;
+            if (!Number.isSafeInteger(discord.guilds) || !Number.isSafeInteger(discord.members)) continue;
+            if (discord.guilds < 0 || discord.members < 0) continue;
+            if (botStats[discord.botId]?.updatedAt >= discord.updatedAt) continue;
+            botStats[discord.botId] = discord;
         }
     }
-
-    if (!groupings.includes(groupBy)) {
-        groupBy = "total";
-    }
-
-    if (botId && !/^\d{17,20}$/.test(botId)) {
-        botId = null;
-    }
-
-    if (botId && groupBy === "bot") {
-        groupBy = "total";
-    }
-
-    let historyRequest = null;
-    let moduleRequest = null;
-    let growthRequest = null;
-
-    if (view !== "growth") {
-        historyRequest = queryUsageHistory(
-            botId,
-            null,
-            period,
-            groupBy
-        );
-    }
-
-    if (view === "engagement") {
-        moduleRequest = queryModuleUsage(botId);
-    }
-
-    if (view === "growth") {
-        let growthGrouping = "total";
-
-        if (groupBy === "bot" && !botId) {
-            growthGrouping = "bot";
-        }
-
-        growthRequest = queryGrowth(
-            botId,
-            period,
-            growthGrouping
-        );
-    }
-
-    const results = await Promise.all([
-        queryUsage(botId),
-        historyRequest,
-        moduleRequest,
-        queryAnalyticsBots(),
-        getServices(),
-        growthRequest
-    ]);
-
-    const getContent = function (result) {
-        if (!result || result.error) {
-            return null;
-        }
-
-        return result.content;
-    };
-
-    const services = getContent(results[4]);
-
     let reach = null;
-
-    if (Array.isArray(services)) {
-        const botStats = {};
-
-        for (const service of services) {
-            if (!Array.isArray(service.instances)) continue;
-
-            for (const instance of service.instances) {
-                if (instance.status !== "online") continue;
-
-                const discord = instance.discord;
-
-                if (!discord?.botId) continue;
-                if (botId && discord.botId !== botId) continue;
-
-                if (!Number.isSafeInteger(discord.guilds)) continue;
-                if (!Number.isSafeInteger(discord.members)) continue;
-                if (discord.guilds < 0 || discord.members < 0) continue;
-
-                const existing = botStats[discord.botId];
-
-                if (
-                    existing &&
-                    existing.updatedAt >= discord.updatedAt
-                ) {
-                    continue;
-                }
-
-                botStats[discord.botId] = discord;
-            }
-        }
-
-        const records = Object.values(botStats);
-
-        if (records.length) {
-            reach = {
-                guilds: 0,
-                members: 0,
-                bots: records.length
-            };
-
-            for (const record of records) {
-                reach.guilds += record.guilds;
-                reach.members += record.members;
-            }
+    const records = Object.values(botStats);
+    if (records.length) {
+        reach = { guilds: 0, members: 0, bots: records.length };
+        for (const record of records) {
+            reach.guilds += record.guilds;
+            reach.members += record.members;
         }
     }
-
-    const discoveredBots = getContent(results[3]);
-
     let bots = [];
-
-    if (Array.isArray(discoveredBots)) {
-        bots = discoveredBots;
-    }
-
-    return {
-        usage: getContent(results[0]),
-        history: getContent(results[1]),
-        modules: getContent(results[2]),
-
-        reach,
-
-        bots,
-        botsAvailable: Array.isArray(discoveredBots),
-        botId,
-        period,
-        groupBy,
-
-        growth: getContent(results[5]),
-        view,
-
-        updatedAt: Date.now()
-    };
+    if (Array.isArray(results.bots)) bots = results.bots;
+    return { view, period, groupBy, botId, module, bots, botsAvailable: Array.isArray(results.bots), reach,
+        usage: results.usage ?? null, history: results.history ?? null, modules: results.modules ?? null,
+        growth: results.growth ?? null, performance: results.performance ?? null, updatedAt: Date.now() };
 };
