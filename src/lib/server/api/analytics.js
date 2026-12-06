@@ -62,3 +62,18 @@ export const queryModuleUsage = async function (
 export const queryAnalyticsBots = async function () {
     return await queryAPI("/analytics/bots", {});
 };
+
+/**
+ * Retrieves historical server and member growth.
+ */
+export const queryGrowth = async function (
+    botId = null,
+    period = "24h",
+    groupBy = "total"
+) {
+    return await queryAPI("/analytics/growth", {
+        botId,
+        period,
+        groupBy
+    });
+};

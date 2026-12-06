@@ -5,11 +5,14 @@ import {
     queryUsage,
     queryUsageHistory,
     queryModuleUsage,
-    queryAnalyticsBots
+    queryAnalyticsBots,
+    queryGrowth
 } from "#lib/server/api/analytics.js";
 
 const periods = ["24h", "7d", "30d"];
 const groupings = ["total", "module", "bot"];
+const views = ["overview", "growth", "engagement"];
+const growthPeriods = ["24h", "7d", "30d", "90d", "1y"];
 
 export const load = async function ({
     locals,
@@ -28,8 +31,20 @@ export const load = async function ({
     let groupBy = url.searchParams.get("groupBy") ?? "total";
     let botId = url.searchParams.get("botId") || null;
 
-    if (!periods.includes(period)) {
-        period = "24h";
+    let view = url.searchParams.get("view") ?? "overview";
+
+    if (!views.includes(view)) {
+        view = "overview";
+    }
+
+    if (view === "growth") {
+        if (!growthPeriods.includes(period)) {
+            period = "24h";
+        }
+    } else {
+        if (!periods.includes(period)) {
+            period = "24h";
+        }
     }
 
     if (!groupings.includes(groupBy)) {
@@ -44,17 +59,44 @@ export const load = async function ({
         groupBy = "total";
     }
 
-    const results = await Promise.all([
-        queryUsage(botId),
-        queryUsageHistory(
+    let historyRequest = null;
+    let moduleRequest = null;
+    let growthRequest = null;
+
+    if (view !== "growth") {
+        historyRequest = queryUsageHistory(
             botId,
             null,
             period,
             groupBy
-        ),
-        queryModuleUsage(botId),
+        );
+    }
+
+    if (view === "engagement") {
+        moduleRequest = queryModuleUsage(botId);
+    }
+
+    if (view === "growth") {
+        let growthGrouping = "total";
+
+        if (groupBy === "bot" && !botId) {
+            growthGrouping = "bot";
+        }
+
+        growthRequest = queryGrowth(
+            botId,
+            period,
+            growthGrouping
+        );
+    }
+
+    const results = await Promise.all([
+        queryUsage(botId),
+        historyRequest,
+        moduleRequest,
         queryAnalyticsBots(),
-        getServices()
+        getServices(),
+        growthRequest
     ]);
 
     const getContent = function (result) {
@@ -136,6 +178,9 @@ export const load = async function ({
         botId,
         period,
         groupBy,
+
+        growth: getContent(results[5]),
+        view,
 
         updatedAt: Date.now()
     };
