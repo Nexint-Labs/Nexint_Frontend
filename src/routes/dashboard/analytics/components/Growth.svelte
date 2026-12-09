@@ -119,6 +119,11 @@
             )
         )
             return null;
+        const integerTicks = {};
+        if (mode !== "percent") {
+            integerTicks.precision = 0;
+        }
+
         return {
             type: "line",
             data: {
@@ -164,6 +169,7 @@
                         grid: { color: "#2a303a" },
                         ticks: {
                             color: "#929baa",
+                            ...integerTicks,
                             callback(value) {
                                 if (mode === "percent") {
                                     return formatChange(value, true);
@@ -272,7 +278,7 @@
     {/if}
     {#if data.growth?.groupBy === "bot" && !data.botId}
         <div>
-            <div class="filters" aria-label="Growth chart display">
+            <div class="filters" role="group" aria-label="Growth chart display">
                 {#each [{ id: "total", label: "Total" }, { id: "net", label: "Net change" }, { id: "percent", label: "Relative %" }] as mode}
                     <button
                         type="button"
