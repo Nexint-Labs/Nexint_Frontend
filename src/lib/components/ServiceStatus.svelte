@@ -227,26 +227,36 @@
                 {/if}
 
                 {#if isAdmin}
+                    {@const maintenance = service.instances.find(instance => instance.maintenance?.active)?.maintenance}
+                    {#if maintenance}
+                        <p class="note" role="status">
+                            {maintenance.time > 0 ? `Maintenance scheduled for ${new Date(maintenance.time * 1000).toLocaleTimeString()}` : "Restarting now"}
+                        </p>
+                    {/if}
                     <form
                         method="POST"
                         action="?/manageService"
                         class="service-actions"
                         onsubmit={(event) => {
-                            if (!confirm(`Manage ${service.name}?`)) {
+                            if (!confirm(maintenance && event.submitter?.value === "restart" ? `Restart ${service.name} immediately?` : `Manage ${service.name}?`)) {
                                 event.preventDefault();
                             }
                         }}
                     >
                         <input type="hidden" name="name" value={service.name} />
 
+                        {#if !maintenance}
+                            <label>Delay (seconds) <input type="number" name="time" min="0" max="86400" value="60" /></label>
+                            <input name="message" placeholder="Maintenance message (optional)" />
+                        {/if}
                         {#each ["restart", "refresh", "reload"] as action}
                             <button
                                 type="submit"
                                 name="action"
                                 value={action}
-                                disabled={service.status !== "online"}
+                                disabled={service.status !== "online" || (maintenance && action !== "restart")}
                             >
-                                {action}
+                                {maintenance && action === "restart" ? "Restart now" : action}
                             </button>
                         {/each}
                     </form>

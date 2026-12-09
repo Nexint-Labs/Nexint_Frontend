@@ -74,7 +74,23 @@ export const actions = {
             });
         }
 
-        const result = await serviceAction(name, action);
+        const options = {};
+
+        if (action === "restart") {
+            const time = Number(form.get("time") ?? 60);
+            const message = form.get("message");
+
+            if (!Number.isInteger(time) || time < 0 || time > 86400) {
+                return fail(400, { serviceError: "Invalid maintenance delay." });
+            }
+
+            options.time = time;
+            if (typeof message === "string" && message.trim()) {
+                options.message = [message.trim()];
+            }
+        }
+
+        const result = await serviceAction(name, action, options);
 
         if (result.error) {
             let status = 502;
@@ -108,7 +124,8 @@ export const actions = {
         const services = result.content.filter(service =>
             service.status === "online" &&
             Array.isArray(service.instances) &&
-            service.instances.length === 1
+            service.instances.length === 1 &&
+            !service.instances[0].maintenance?.active
         );
 
         if (!services.length) {

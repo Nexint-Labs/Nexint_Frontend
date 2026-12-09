@@ -8,10 +8,11 @@ export const getServices = async function () {
     return await queryAPI("/services");
 };
 
-export const serviceAction = async function (name, action) {
+export const serviceAction = async function (name, action, options = {}) {
     return await postAPI("/services/action", {
         name,
-        action
+        action,
+        ...options
     });
 };
 
@@ -41,6 +42,7 @@ export const formatServices = function (result, isAdmin) {
                 lastHeartbeat:
                     instance.lastHeartbeat ?? null,
                 discord: instance.discord ?? null,
+                maintenance: instance.maintenance ?? null,
             }));
         }
 
