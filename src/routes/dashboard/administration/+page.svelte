@@ -58,10 +58,11 @@
             <form
                 method="POST"
                 action="?/restartAll"
+                class="bulk-restart"
                 use:enhance={({ cancel }) => {
                     if (
                         restarting ||
-                        !confirm("Restart all eligible online services?")
+                        !confirm("Restart all eligible online services? Older bots may restart immediately.")
                     ) {
                         cancel();
                         return;
@@ -78,6 +79,14 @@
                     };
                 }}
             >
+                <label>
+                    <span>Delay (seconds)</span>
+                    <input type="number" name="time" min="0" max="86400" value="60" />
+                </label>
+                <label>
+                    <span>Maintenance message</span>
+                    <input name="message" placeholder="Optional message" />
+                </label>
                 <button
                     type="submit"
                     class="restart-all"
@@ -222,6 +231,37 @@
         align-items: center;
         flex-wrap: wrap;
         gap: 10px;
+    }
+
+    .bulk-restart {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        gap: 8px;
+    }
+
+    .bulk-restart label {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 11px;
+        color: var(--text-secondary);
+    }
+
+    .bulk-restart input {
+        box-sizing: border-box;
+        min-width: 0;
+        width: 100%;
+        padding: 9px 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 13px;
+    }
+
+    .bulk-restart input[type="number"] {
+        width: 110px;
     }
 
     .restart-all {

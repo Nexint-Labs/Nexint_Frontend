@@ -110,8 +110,21 @@ export const actions = {
         };
     },
 
-    restartAll: async function ({ locals }) {
+    restartAll: async function ({ locals, request }) {
         requireAdmin(locals);
+
+        const form = await request.formData();
+        const time = Number(form.get("time") ?? 60);
+        const message = form.get("message");
+
+        if (!Number.isInteger(time) || time < 0 || time > 86400) {
+            return fail(400, { serviceError: "Invalid maintenance delay." });
+        }
+
+        const options = { time };
+        if (typeof message === "string" && message.trim()) {
+            options.message = [message.trim()];
+        }
 
         const result = await getServices();
 
@@ -138,7 +151,8 @@ export const actions = {
             services.map(async service => {
                 const response = await serviceAction(
                     service.name,
-                    "restart"
+                    "restart",
+                    options
                 );
 
                 return {
