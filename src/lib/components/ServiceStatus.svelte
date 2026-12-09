@@ -246,19 +246,29 @@
                         <input type="hidden" name="name" value={service.name} />
 
                         {#if !maintenance}
-                            <label>Delay (seconds) <input type="number" name="time" min="0" max="86400" value="60" /></label>
-                            <input name="message" placeholder="Maintenance message (optional)" />
+                            <div class="maintenance-fields">
+                                <label>
+                                    <span>Delay (seconds)</span>
+                                    <input type="number" name="time" min="0" max="86400" value="60" />
+                                </label>
+                                <label>
+                                    <span>Maintenance message</span>
+                                    <input name="message" placeholder="Optional message" />
+                                </label>
+                            </div>
                         {/if}
-                        {#each ["restart", "refresh", "reload"] as action}
-                            <button
-                                type="submit"
-                                name="action"
-                                value={action}
-                                disabled={service.status !== "online" || (maintenance && action !== "restart")}
-                            >
-                                {maintenance && action === "restart" ? "Restart now" : action}
-                            </button>
-                        {/each}
+                        <div class="action-buttons">
+                            {#each ["restart", "refresh", "reload"] as action}
+                                <button
+                                    type="submit"
+                                    name="action"
+                                    value={action}
+                                    disabled={service.status !== "online" || (maintenance && action !== "restart")}
+                                >
+                                    {maintenance && action === "restart" ? "Restart now" : action}
+                                </button>
+                            {/each}
+                        </div>
                     </form>
                 {/if}
             </article>
@@ -314,17 +324,63 @@
 
     .service-actions {
         display: flex;
-        flex-wrap: wrap;
+        flex-direction: column;
         gap: 8px;
         margin-top: 16px;
         padding-top: 16px;
         border-top: 1px solid var(--border);
     }
 
+    .maintenance-fields {
+        display: grid;
+        grid-template-columns: minmax(0, 120px) minmax(0, 1fr);
+        gap: 12px;
+        margin-bottom: 4px;
+    }
+
+    .maintenance-fields label {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+        color: var(--text-secondary);
+        font-size: 11px;
+    }
+
+    .maintenance-fields input {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        padding: 9px 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+        font-size: 13px;
+    }
+
+    .action-buttons {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
     .service-actions button {
-        flex: 1;
+        min-width: 0;
+        padding: 10px 4px;
         font-size: 11px;
         text-transform: capitalize;
+    }
+
+    .service-actions button[value="restart"] {
+        color: var(--danger);
+    }
+
+    @media (max-width: 420px) {
+        .maintenance-fields {
+            grid-template-columns: 1fr;
+        }
     }
 
     .service-actions button:disabled {
