@@ -55,52 +55,7 @@
                 {/if}
             </button>
 
-            <form
-                method="POST"
-                action="?/restartAll"
-                class="bulk-restart"
-                use:enhance={({ cancel }) => {
-                    if (
-                        restarting ||
-                        !confirm("Restart all eligible online services? Older bots may restart immediately.")
-                    ) {
-                        cancel();
-                        return;
-                    }
 
-                    restarting = true;
-
-                    return async ({ update }) => {
-                        try {
-                            await update();
-                        } finally {
-                            restarting = false;
-                        }
-                    };
-                }}
-            >
-                <label>
-                    <span>Delay (seconds)</span>
-                    <input type="number" name="time" min="0" max="86400" value="60" />
-                </label>
-                <label>
-                    <span>Maintenance message</span>
-                    <input name="message" placeholder="Optional message" />
-                </label>
-                <button
-                    type="submit"
-                    class="restart-all"
-                    disabled={restarting ||
-                        refreshing ||
-                        !data.servicesAvailable}
-                >
-                    {#if restarting}
-                        Dispatching...
-                    {:else}
-                        Restart All
-                    {/if}
-                </button>
-            </form>
         </div>
     </header>
 
@@ -122,6 +77,58 @@
             {form.serviceSuccess}
         </div>
     {/if}
+
+    <section class="control-plane">
+        <h2>Bulk maintenance</h2>
+        <p>Restart all eligible online services. Older applications may restart immediately.</p>
+
+        <form
+            method="POST"
+            action="?/restartAll"
+            class="bulk-restart"
+            use:enhance={({ cancel }) => {
+                if (
+                    restarting ||
+                    !confirm("Restart all eligible online services? Older bots may restart immediately.")
+                ) {
+                    cancel();
+                    return;
+                }
+
+                restarting = true;
+
+                return async ({ update }) => {
+                    try {
+                        await update();
+                    } finally {
+                        restarting = false;
+                    }
+                };
+            }}
+        >
+            <label>
+                <span>Delay (seconds)</span>
+                <input type="number" name="time" min="0" max="86400" value="60" />
+            </label>
+            <label>
+                <span>Maintenance message</span>
+                <input name="message" placeholder="Optional message" />
+            </label>
+            <button
+                type="submit"
+                class="restart-all"
+                disabled={restarting ||
+                    refreshing ||
+                    !data.servicesAvailable}
+            >
+                {#if restarting}
+                    Dispatching...
+                {:else}
+                    Restart All
+                {/if}
+            </button>
+        </form>
+    </section>
 
     <section class="control-plane">
         <h2>Control Plane</h2>
@@ -195,6 +202,10 @@
         border-radius: var(--radius);
         text-decoration: none;
         font-size: 13px;
+        display: inline-flex;
+        align-items: center;
+        box-sizing: border-box;
+        height: 40px;
     }
 
     .guild-link:hover {
@@ -233,17 +244,25 @@
         gap: 10px;
     }
 
+    .header-actions button {
+        box-sizing: border-box;
+        height: 40px;
+        font-size: 13px;
+    }
+
     .bulk-restart {
-        display: flex;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: minmax(0, 140px) minmax(0, 1fr) auto;
         align-items: end;
-        gap: 8px;
+        gap: 12px;
+        margin-top: 16px;
     }
 
     .bulk-restart label {
         display: flex;
         flex-direction: column;
         gap: 6px;
+        min-width: 0;
         font-size: 11px;
         color: var(--text-secondary);
     }
@@ -258,10 +277,19 @@
         background: var(--surface);
         color: var(--text);
         font-size: 13px;
+        height: 40px;
     }
 
-    .bulk-restart input[type="number"] {
-        width: 110px;
+    .bulk-restart button {
+        box-sizing: border-box;
+        height: 40px;
+        white-space: nowrap;
+    }
+
+    @media (max-width: 600px) {
+        .bulk-restart {
+            grid-template-columns: 1fr;
+        }
     }
 
     .restart-all {
