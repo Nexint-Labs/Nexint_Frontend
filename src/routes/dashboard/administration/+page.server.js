@@ -109,7 +109,8 @@ export const actions = {
         }
 
         return {
-            serviceSuccess: result.desc
+            serviceSuccess: result.desc,
+            serviceResults: [{ name, state: result.content?.response ?? "acknowledged", detail: result.desc }]
         };
     },
 
@@ -162,42 +163,41 @@ export const actions = {
                     name: service.name,
                     error: response.error,
                     desc: response.error ? errorDescription(response) : response.desc,
-                    status: errorStatus(response)
+                    status: errorStatus(response),
+                    response: response.content?.response ?? null
                 };
             })
         );
 
-        const dispatched = [];
-        const failed = [];
+        const serviceResults = results.map((entry, index) => {
+            const name = services[index].name;
 
-        for (let i = 0; i < results.length; i++) {
-            const entry = results[i];
-
-            if (
-                entry.status === "fulfilled" &&
-                !entry.value.error
-            ) {
-                dispatched.push(services[i].name);
-            } else {
-                failed.push({
-                    name: services[i].name,
-                    detail: entry.status === "fulfilled" ? entry.value.desc : "Unexpected request failure.",
-                    status: entry.status === "fulfilled" ? entry.value.status : 500
-                });
+            if (entry.status !== "fulfilled") {
+                return { name, state: "error", detail: "Unexpected request failure." };
             }
-        }
 
-        if (failed.length) {
-            return fail(failed[0].status, {
-                serviceError: `Acknowledged: ${dispatched.join(", ") || "None"}. ${failed.length} service(s) reported errors.`,
-                serviceErrors: failed
-            });
-        }
+            const result = entry.value;
+            let state = "acknowledged";
+
+            if (result.error) {
+                state = "error";
+            } else if (["dispatched", "unconfirmed"].includes(result.response)) {
+                state = result.response;
+            } else if (result.response === "restart-schedule") {
+                state = "scheduled";
+            } else if (result.response === "restart-fail") {
+                state = "forced restart";
+            }
+
+            return { name, state, detail: result.desc };
+        });
+
+        const failed = serviceResults.filter(result => result.state === "error");
 
         return {
-            serviceSuccess:
-                `Restart dispatched to ${dispatched.length} services: ` +
-                dispatched.join(", ") + "."
+            serviceSuccess: failed.length ? null : "Restart requests processed.",
+            serviceError: failed.length ? `${failed.length} service(s) reported errors. Check status before retrying.` : null,
+            serviceResults
         };
     },
 

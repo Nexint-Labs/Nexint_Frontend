@@ -85,6 +85,17 @@
         </div>
     {/if}
 
+    {#if form?.serviceResults?.length}
+        <div class="feedback" role="status">
+            <strong>Operation results</strong>
+            <ul class="error-details">
+                {#each form.serviceResults as entry}
+                    <li><strong>{entry.name}</strong> — {entry.state}: {entry.detail ?? "No additional details."}</li>
+                {/each}
+            </ul>
+        </div>
+    {/if}
+
     <section class="control-plane">
         <h2>Bulk maintenance</h2>
         <p>Restart all eligible online services. Older applications may restart immediately.</p>
