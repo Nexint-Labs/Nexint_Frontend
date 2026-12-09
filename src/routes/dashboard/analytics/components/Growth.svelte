@@ -45,14 +45,47 @@
         return date.toISOString().slice(5, 10);
     };
 
-    const createGrowthConfig = function (field, label) {
+    let growthMode = $state("net");
+    let chartMode = $derived.by(() => {
+        if (data.growth?.groupBy === "bot" && !data.botId) {
+            return growthMode;
+        }
+
+        return "total";
+    });
+
+    const transformValues = function (values, mode) {
+        if (mode === "total") {
+            return values;
+        }
+
+        const baseline = values.find((value) => value != null);
+        if (baseline == null || (mode === "percent" && baseline === 0)) {
+            return values.map(() => null);
+        }
+
+        return values.map((value) => {
+            if (value == null) {
+                return null;
+            }
+
+            const change = value - baseline;
+            if (mode === "percent") {
+                return change / baseline * 100;
+            }
+
+            return change;
+        });
+    };
+
+    const createGrowthConfig = function (field, label, mode) {
         const growth = data.growth;
         if (!growth?.history?.length) return null;
         const datasets = [];
         const addDataset = function (name, color, values) {
             datasets.push({
                 label: name,
-                data: values,
+                data: transformValues(values, mode),
                 borderColor: color,
                 backgroundColor: color,
                 borderWidth: 2,
@@ -99,6 +132,19 @@
                 maintainAspectRatio: false,
                 interaction: { mode: "index", intersect: false },
                 plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label(context) {
+                                if (mode === "percent") {
+                                    return context.dataset.label + ": " + formatChange(context.parsed.y, true);
+                                }
+                                if (mode === "net") {
+                                    return context.dataset.label + ": " + formatChange(context.parsed.y);
+                                }
+                                return context.dataset.label + ": " + formatNumber(context.parsed.y);
+                            },
+                        },
+                    },
                     legend: {
                         position: "bottom",
                         labels: {
@@ -116,7 +162,18 @@
                     y: {
                         beginAtZero: false,
                         grid: { color: "#2a303a" },
-                        ticks: { color: "#929baa", precision: 0 },
+                        ticks: {
+                            color: "#929baa",
+                            callback(value) {
+                                if (mode === "percent") {
+                                    return formatChange(value, true);
+                                }
+                                if (mode === "net") {
+                                    return formatChange(value);
+                                }
+                                return formatNumber(value);
+                            },
+                        },
                     },
                 },
             },
@@ -124,10 +181,10 @@
     };
 
     let serverGrowthConfig = $derived(
-        createGrowthConfig("guilds", "Server installations"),
+        createGrowthConfig("guilds", "Server installations", chartMode),
     );
     let memberGrowthConfig = $derived(
-        createGrowthConfig("members", "Member reach"),
+        createGrowthConfig("members", "Member reach", chartMode),
     );
     let growthMetrics = $derived([
         {
@@ -211,6 +268,27 @@
             >
                 By bot
             </a>
+        </div>
+    {/if}
+    {#if data.growth?.groupBy === "bot" && !data.botId}
+        <div>
+            <div class="filters" aria-label="Growth chart display">
+                {#each [{ id: "total", label: "Total" }, { id: "net", label: "Net change" }, { id: "percent", label: "Relative %" }] as mode}
+                    <button
+                        type="button"
+                        class="filter"
+                        class:active={growthMode === mode.id}
+                        aria-pressed={growthMode === mode.id}
+                        onclick={() => growthMode = mode.id}
+                    >{mode.label}</button>
+                {/each}
+            </div>
+            {#if growthMode !== "total"}
+                <p>Change from each bot's first available observation. Missing observations remain gaps.</p>
+            {/if}
+            {#if growthMode === "percent"}
+                <p>Series with a zero starting value are unavailable in percentage mode.</p>
+            {/if}
         </div>
     {/if}
     {#each [{ label: "Server growth", config: serverGrowthConfig }, { label: "Member growth", config: memberGrowthConfig }] as chart}
