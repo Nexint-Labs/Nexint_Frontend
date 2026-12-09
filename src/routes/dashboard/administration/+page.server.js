@@ -16,6 +16,16 @@ import { log } from "@nexint/lumina/core/log.mjs";
 
 let frontendRestarting = false;
 
+const errorStatus = function (result) {
+    return Number.isInteger(result.status) && result.status >= 400 && result.status <= 599
+        ? result.status
+        : 502;
+};
+
+const errorDescription = function (result) {
+    return `HTTP ${errorStatus(result)} — ${result.title ?? "Operation failed"}: ${result.desc ?? "No additional details provided."}`;
+};
+
 const requireAdmin = function (locals) {
     if (!locals.user) {
         redirect(303, "/");
@@ -93,15 +103,8 @@ export const actions = {
         const result = await serviceAction(name, action, options);
 
         if (result.error) {
-            let status = 502;
-
-            if (result.status === 409) {
-                status = 409;
-            }
-
-            return fail(status, {
-                serviceError:
-                    result.desc ?? "Service operation failed."
+            return fail(errorStatus(result), {
+                serviceError: `${name}: ${errorDescription(result)}`
             });
         }
 
@@ -129,8 +132,8 @@ export const actions = {
         const result = await getServices();
 
         if (result.error || !Array.isArray(result.content)) {
-            return fail(502, {
-                serviceError: "Could not retrieve services."
+            return fail(errorStatus(result), {
+                serviceError: errorDescription(result)
             });
         }
 
@@ -158,7 +161,8 @@ export const actions = {
                 return {
                     name: service.name,
                     error: response.error,
-                    desc: response.desc
+                    desc: response.error ? errorDescription(response) : response.desc,
+                    status: errorStatus(response)
                 };
             })
         );
@@ -175,15 +179,18 @@ export const actions = {
             ) {
                 dispatched.push(services[i].name);
             } else {
-                failed.push(services[i].name);
+                failed.push({
+                    name: services[i].name,
+                    detail: entry.status === "fulfilled" ? entry.value.desc : "Unexpected request failure.",
+                    status: entry.status === "fulfilled" ? entry.value.status : 500
+                });
             }
         }
 
         if (failed.length) {
-            return fail(502, {
-                serviceError:
-                    `Dispatched: ${dispatched.join(", ") || "None"}. ` +
-                    `Failed: ${failed.join(", ")}.`
+            return fail(failed[0].status, {
+                serviceError: `Acknowledged: ${dispatched.join(", ") || "None"}. ${failed.length} service(s) reported errors.`,
+                serviceErrors: failed
             });
         }
 
@@ -201,9 +208,8 @@ export const actions = {
         const result = await postAPI("/lifecycle/restart");
 
         if (result.error) {
-            return fail(502, {
-                serviceError:
-                    result.desc ?? "NexAPI restart failed."
+            return fail(errorStatus(result), {
+                serviceError: errorDescription(result)
             });
         }
 

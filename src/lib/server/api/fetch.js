@@ -61,19 +61,28 @@ export const requestAPI = async function (
         const contentType = response.headers.get("content-type");
 
         if (!contentType?.includes("application/json")) {
-            throw new Error(
-                `NexAPI returned HTTP ${response.status} ` +
-                `with content type ${contentType}`
-            );
+            return {
+                error: true,
+                status: response.ok ? 502 : response.status,
+                title: "Unexpected API Response",
+                desc: `NexAPI returned HTTP ${response.status} instead of JSON.`,
+                content: null
+            };
         }
 
-        const result = await response.json();
+        const result = await response.json().catch(() => null);
 
         if (
             !result ||
             typeof result.error !== "boolean"
         ) {
-            throw new Error("Invalid NexAPI response.");
+            return {
+                error: true,
+                status: response.ok ? 502 : response.status,
+                title: "Invalid API Response",
+                desc: `NexAPI returned an invalid response (HTTP ${response.status}).`,
+                content: null
+            };
         }
 
         if (!response.ok && !result.error) {
@@ -82,15 +91,17 @@ export const requestAPI = async function (
             );
         }
 
-        return result;
+        return response.ok ? result : { ...result, status: response.status };
     } catch (error) {
         log.error(`NexAPI request failed: ${endpoint}`, error);
 
+        const timedOut = error.name === "TimeoutError";
+
         return {
             error: true,
-            status: 503,
-            title: "Service Unavailable",
-            desc: "Could not communicate with NexAPI.",
+            status: timedOut ? 504 : 503,
+            title: timedOut ? "Gateway Timeout" : "Service Unavailable",
+            desc: timedOut ? "NexAPI did not respond within 10 seconds." : "Could not communicate with NexAPI.",
             content: null
         };
     }

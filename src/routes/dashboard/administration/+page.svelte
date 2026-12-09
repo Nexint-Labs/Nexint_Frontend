@@ -71,6 +71,13 @@
     {#if form?.serviceError}
         <div class="feedback failure" role="alert">
             {form.serviceError}
+            {#if form.serviceErrors?.length}
+                <ul class="error-details">
+                    {#each form.serviceErrors as entry}
+                        <li><strong>{entry.name}:</strong> {entry.detail}</li>
+                    {/each}
+                </ul>
+            {/if}
         </div>
     {:else if form?.serviceSuccess}
         <div class="feedback success" role="status">
@@ -354,6 +361,12 @@
         border-radius: var(--radius);
         background: var(--surface);
         font-size: 13px;
+    }
+
+    .error-details {
+        margin: 8px 0 0;
+        padding-left: 20px;
+        line-height: 1.6;
     }
 
     .failure {
