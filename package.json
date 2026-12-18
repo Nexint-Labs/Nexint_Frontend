@@ -7,6 +7,7 @@
 		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*"
 	},
+	"license": "UNLICENSED",
 	"scripts": {
 		"dev": "node --env-file=.env node_modules/vite/bin/vite.js dev",
 		"build": "vite build",
